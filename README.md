@@ -1,6 +1,6 @@
 # gdm-board
 
-**Plan your game as a graph, in plain text.** `gdm-board` gives you a live browser board for a `.gdm` file: areas, feature cards, the arrows between them, your core loops, milestones and the assets each feature needs. Edits in the browser are saved to the file, and edits to the file (by you, by git, or by an AI agent) appear in the browser right away.
+**Plan your game as a graph, in plain text.** `gdm-board` gives you a desktop app and a live browser board for `.gdm` files: areas, feature cards, the arrows between them, your core loops, milestones and the assets each feature needs. Edits in the browser are saved to the file, and edits to the file (by you, by git, or by an AI agent) appear in the browser right away.
 
 The file format, **GDM** (Game Design Markup), looks like CSS: short, diff-friendly, and strict enough that a broken edit is caught before it is saved.
 
@@ -29,6 +29,35 @@ area#tower "Lighthouse" {
 That is a complete board: titles default from ids, cards inherit status and milestone from their area, and the loop creates its own arrows with inferred kinds (`fish -gain-> coins -spend-> buy_oil`).
 
 ## Quick start
+
+There are two ways to use it: the **desktop app**, an editor with a project explorer and tabs, or the **browser board**, started from the command line in your project.
+
+### Desktop app
+
+Download the installer or the portable `.exe` from [Releases](https://github.com/KinsonLai/gdm-board/releases), or run it from a clone:
+
+```sh
+git clone https://github.com/KinsonLai/gdm-board.git
+cd gdm-board
+npm install
+npm run desktop                 # or: npx gdm-board-desktop path/to/my-game
+```
+
+![The desktop app: explorer, tabs and the Lighthouse area of the starter board](docs/desktop.jpg)
+
+It works like a code editor:
+
+- **Explorer.** Open a project folder (<kbd>Ctrl</kbd>+<kbd>Shift</kbd>+<kbd>O</kbd>) to browse its files. Right-click to create a board, file or folder, rename (<kbd>F2</kbd>), delete (to the Recycle Bin or Trash) or reveal a file in your file manager. The **Boards** view lists every `.gdm` file in the folder.
+- **Tabs.** Each `.gdm` file opens as a board. Other text files open in a plain text editor with line numbers, and images open as previews. <kbd>Ctrl</kbd>+<kbd>P</kbd> goes to any file by name.
+- **Saving.** <kbd>Ctrl</kbd>+<kbd>S</kbd> saves, Save As writes a copy, and File > Auto Save saves a second after each change. A dot on the tab marks unsaved work, and the app asks before closing it.
+- **Edits made elsewhere.** When a file changes on disk (from git, another editor or an AI agent), an open tab reloads it. If the tab has unsaved edits, you choose to reload or keep yours.
+- **Assets.** Each board uses the asset adapter set in the nearest `gdm-board.config.json` (see [Configuration](#configuration)), so thumbnails and asset checks work as they do in the browser board.
+
+The app reopens your last folder and tabs, follows the system light or dark theme (View > Theme), and keeps its settings in your user profile.
+
+To build the installers yourself: `npm run desktop:dist` (Windows: an installer and a portable `.exe` in `dist/`).
+
+### Browser board
 
 You need [Node.js](https://nodejs.org) 18.17 or newer. There is nothing else to install.
 
@@ -192,8 +221,11 @@ The server and the MCP server are importable too: `gdm-board/server` (`startServ
 ## Development
 
 ```sh
-npm test
+npm test                # library, server, config and MCP tests (no dependencies)
+npm run desktop         # the desktop app, from the source files
 ```
+
+The desktop app is in `desktop/`: `main.mjs` (window, menus and file access), `preload.cjs` (the bridge to the page), and `shell/` (explorer, tabs, editors, status bar). The board page itself is `web/index.html` in every mode. The window can only read and write inside the open folder and files you picked in a dialog.
 
 The tests use Node's built-in test runner and have no dependencies. To also check that a real board survives a save unchanged, list it in `GDM_ROUNDTRIP_FILES` (separate several with `;`):
 

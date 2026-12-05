@@ -1,0 +1,77 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; img-src 'self' data: blob:; media-src 'self'; style-src 'self' 'unsafe-inline'; script-src 'self'; frame-src 'self'; font-src 'self' data:">
+<title>GDM Board</title>
+<link rel="stylesheet" href="shell.css">
+</head>
+<body>
+<div class="ide" id="ide">
+  <nav class="activity" aria-label="Views">
+    <button class="act on" data-side="explorer" title="Explorer (Ctrl+Shift+E)" aria-label="Explorer">
+      <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M14 3H7a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2V8z"/><path d="M14 3v5h5"/></svg>
+    </button>
+    <button class="act" data-side="boards" title="Boards (Ctrl+Shift+B)" aria-label="Boards">
+      <svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="3" width="7" height="7" rx="1.5"/><rect x="14" y="14" width="7" height="7" rx="1.5"/><rect x="14" y="3" width="7" height="7" rx="1.5"/><path d="M10 6.5h4M17.5 10v4"/></svg>
+    </button>
+    <div class="act-fill"></div>
+    <button class="act" id="actSettings" title="Settings" aria-label="Settings">
+      <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.7 1.7 0 0 0 .3 1.8l.1.1a2 2 0 1 1-2.8 2.8l-.1-.1a1.7 1.7 0 0 0-1.8-.3 1.7 1.7 0 0 0-1 1.5V21a2 2 0 1 1-4 0v-.1a1.7 1.7 0 0 0-1.1-1.5 1.7 1.7 0 0 0-1.8.3l-.1.1a2 2 0 1 1-2.8-2.8l.1-.1a1.7 1.7 0 0 0 .3-1.8 1.7 1.7 0 0 0-1.5-1H3a2 2 0 1 1 0-4h.1a1.7 1.7 0 0 0 1.5-1.1 1.7 1.7 0 0 0-.3-1.8l-.1-.1a2 2 0 1 1 2.8-2.8l.1.1a1.7 1.7 0 0 0 1.8.3h0a1.7 1.7 0 0 0 1-1.5V3a2 2 0 1 1 4 0v.1a1.7 1.7 0 0 0 1 1.5 1.7 1.7 0 0 0 1.8-.3l.1-.1a2 2 0 1 1 2.8 2.8l-.1.1a1.7 1.7 0 0 0-.3 1.8v0a1.7 1.7 0 0 0 1.5 1H21a2 2 0 1 1 0 4h-.1a1.7 1.7 0 0 0-1.5 1z"/></svg>
+    </button>
+  </nav>
+
+  <aside class="sidebar" id="sidebar">
+    <section class="side-view" id="sideExplorer">
+      <header class="side-title"><span>Explorer</span></header>
+      <div class="folder-head" id="folderHead" hidden>
+        <button class="folder-name" id="folderName" title=""></button>
+        <div class="folder-tools">
+          <button class="tool" data-cmd="newBoardIn" title="New board" aria-label="New board"><svg viewBox="0 0 24 24"><rect x="3" y="3" width="7" height="7" rx="1.5"/><rect x="14" y="14" width="7" height="7" rx="1.5"/><path d="M10 6.5h3M17.5 8v3M17 4v4M15 6h4"/></svg></button>
+          <button class="tool" data-cmd="newFileIn" title="New file" aria-label="New file"><svg viewBox="0 0 24 24"><path d="M13 3H7a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2V9z"/><path d="M13 3v6h6M12 12v6M9 15h6"/></svg></button>
+          <button class="tool" data-cmd="newFolderIn" title="New folder" aria-label="New folder"><svg viewBox="0 0 24 24"><path d="M3 7a2 2 0 0 1 2-2h4l2 2h8a2 2 0 0 1 2 2v8a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/><path d="M12 10v6M9 13h6"/></svg></button>
+          <button class="tool" data-cmd="refresh" title="Refresh" aria-label="Refresh"><svg viewBox="0 0 24 24"><path d="M20 12a8 8 0 1 1-2.3-5.7"/><path d="M20 4v5h-5"/></svg></button>
+          <button class="tool" data-cmd="collapse" title="Collapse folders" aria-label="Collapse folders"><svg viewBox="0 0 24 24"><rect x="4" y="4" width="16" height="16" rx="2"/><path d="M8 12h8"/></svg></button>
+        </div>
+      </div>
+      <div class="tree" id="tree" tabindex="0" role="tree" aria-label="Files"></div>
+      <div class="side-empty" id="noFolder">
+        <p>No folder is open.</p>
+        <button class="btn primary block" data-cmd="openFolder">Open Folder</button>
+        <p class="muted">Open a project folder to browse its files and boards. You can also open a single <code>.gdm</code> file.</p>
+        <button class="btn block" data-cmd="openFile">Open File</button>
+      </div>
+    </section>
+    <section class="side-view" id="sideBoards" hidden>
+      <header class="side-title"><span>Boards</span><button class="tool" data-cmd="refreshBoards" title="Refresh" aria-label="Refresh"><svg viewBox="0 0 24 24"><path d="M20 12a8 8 0 1 1-2.3-5.7"/><path d="M20 4v5h-5"/></svg></button></header>
+      <div class="boards" id="boards"></div>
+    </section>
+    <div class="sash" id="sash" title="Drag to resize"></div>
+  </aside>
+
+  <main class="editor-area">
+    <div class="tabbar" id="tabbar" role="tablist"></div>
+    <div class="editors" id="editors">
+      <div class="welcome" id="welcome"></div>
+    </div>
+  </main>
+
+  <footer class="statusbar" id="statusbar">
+    <div class="sb-left" id="sbLeft"></div>
+    <div class="sb-right" id="sbRight"></div>
+  </footer>
+</div>
+
+<div class="ctx" id="ctx" hidden role="menu"></div>
+<div class="palette" id="palette" hidden>
+  <div class="pal-box">
+    <input id="palInput" placeholder="Search files by name" autocomplete="off" spellcheck="false" aria-label="Go to file">
+    <div class="pal-list" id="palList" role="listbox"></div>
+  </div>
+</div>
+<div class="notify" id="notify" hidden></div>
+
+<script src="../web/gdm.js"></script>
+<script src="shell.js"></script>
+</body>
+</html>

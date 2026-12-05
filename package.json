@@ -1,11 +1,22 @@
 {
   "name": "gdm-board",
-  "version": "0.1.0",
-  "description": "A live game design board backed by GDM, a CSS-style plain-text markup for game loops, features and assets. Includes a browser board and an MCP server for AI agents.",
-  "keywords": ["game-design", "gamedev", "design-board", "markup", "mcp", "loops", "roadmap"],
+  "version": "0.2.0",
+  "description": "A live game design board backed by GDM, a CSS-style plain-text markup for game loops, features and assets. Includes a desktop app, a browser board and an MCP server for AI agents.",
+  "keywords": [
+    "game-design",
+    "gamedev",
+    "design-board",
+    "markup",
+    "mcp",
+    "loops",
+    "roadmap"
+  ],
   "license": "MIT",
   "author": "KinsonLai",
-  "repository": { "type": "git", "url": "git+https://github.com/KinsonLai/gdm-board.git" },
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/KinsonLai/gdm-board.git"
+  },
   "main": "lib/gdm.js",
   "exports": {
     ".": "./lib/gdm.js",
@@ -19,13 +30,95 @@
   },
   "bin": {
     "gdm-board": "bin/gdm-board.mjs",
-    "gdm-board-mcp": "bin/gdm-board-mcp.mjs"
+    "gdm-board-mcp": "bin/gdm-board-mcp.mjs",
+    "gdm-board-desktop": "bin/gdm-board-desktop.mjs"
   },
-  "files": ["bin/", "lib/", "web/", "examples/", "docs/", "LICENSE", "THIRD-PARTY-NOTICES.md", "README.md", "CHANGELOG.md"],
-  "engines": { "node": ">=18.17" },
+  "files": [
+    "bin/",
+    "lib/",
+    "web/",
+    "desktop/",
+    "examples/",
+    "docs/",
+    "LICENSE",
+    "THIRD-PARTY-NOTICES.md",
+    "README.md",
+    "CHANGELOG.md"
+  ],
+  "engines": {
+    "node": ">=18.17"
+  },
   "scripts": {
     "start": "node bin/gdm-board.mjs",
     "mcp": "node bin/gdm-board-mcp.mjs",
-    "test": "node --test"
+    "test": "node --test",
+    "desktop": "electron desktop/main.mjs",
+    "desktop:dist": "electron-builder --win --x64"
+  },
+  "devDependencies": {
+    "electron": "^45.6.1",
+    "electron-builder": "^26.18.0"
+  },
+  "build": {
+    "appId": "io.github.kinsonlai.gdmboard",
+    "productName": "GDM Board",
+    "copyright": "Copyright (c) KinsonLai",
+    "extraMetadata": {
+      "main": "desktop/main.mjs"
+    },
+    "directories": {
+      "output": "dist"
+    },
+    "files": [
+      "desktop/**",
+      "lib/**",
+      "web/**",
+      "examples/**",
+      "package.json",
+      "LICENSE",
+      "THIRD-PARTY-NOTICES.md"
+    ],
+    "fileAssociations": [
+      {
+        "ext": "gdm",
+        "name": "Game Design Markup",
+        "description": "GDM design board",
+        "role": "Editor"
+      }
+    ],
+    "win": {
+      "target": [
+        {
+          "target": "nsis",
+          "arch": [
+            "x64"
+          ]
+        },
+        {
+          "target": "portable",
+          "arch": [
+            "x64"
+          ]
+        }
+      ],
+      "icon": "desktop/icon.png"
+    },
+    "nsis": {
+      "oneClick": false,
+      "allowToChangeInstallationDirectory": true,
+      "perMachine": false
+    },
+    "mac": {
+      "target": "dmg",
+      "icon": "desktop/icon.png",
+      "category": "public.app-category.developer-tools"
+    },
+    "linux": {
+      "target": [
+        "AppImage"
+      ],
+      "icon": "desktop/icon.png",
+      "category": "Development"
+    }
   }
 }

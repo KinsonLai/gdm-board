@@ -1,5 +1,17 @@
 # Changelog
 
+## 0.2.0
+
+- Desktop app (Electron) for Windows, macOS and Linux: `npm run desktop`, `gdm-board-desktop`, or the release builds.
+  - Opens a project folder with a file explorer: new board, new file, new folder, rename, delete to the Recycle Bin or Trash, reveal in the file manager.
+  - Editor tabs: a board for each `.gdm` file, a text editor with line numbers for other text files, previews for images.
+  - File menu: New Board, New Text File, Open File, Open Folder, Open Recent, Go to File (Ctrl+P), Save, Save As, Save All, Auto Save, Close Editor, Close Folder.
+  - Asks before closing unsaved work. Files changed on disk reload by themselves; if you have unsaved edits you choose to reload or keep yours.
+  - Each board finds its asset adapter from the nearest `gdm-board.config.json`.
+  - Reopens the last folder and tabs on start.
+- Board: removed the violet card and arrow colours (reward, unlock, reset and the default area and loop colours), drop shadows, glow halos, pill shapes, uneven border widths and uppercase field labels.
+- Board: fixed area boxes in the Overview losing their colour.
+
 ## 0.1.0
 
 First standalone release. Implements GDM 2.0.
