@@ -1,6 +1,6 @@
 {
   "name": "gdm-board",
-  "version": "0.2.0",
+  "version": "0.3.0",
   "description": "A live game design board backed by GDM, a CSS-style plain-text markup for game loops, features and assets. Includes a desktop app, a browser board and an MCP server for AI agents.",
   "keywords": [
     "game-design",

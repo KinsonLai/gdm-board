@@ -1,6 +1,6 @@
 # Changelog
 
-## Unreleased
+## 0.3.0
 
 - Desktop app: VS Code-style title bar in place of the native window frame, with the File, Edit, View and Help menus, a "Go to file" search showing the open folder, and the system's window buttons. <kbd>Alt</kbd> focuses the menus.
 - Desktop app: the board's two toolbars are now one editor bar, with the views on the left and flat Card, Area, Loop, undo and redo buttons on the right.
