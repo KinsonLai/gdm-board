@@ -12,3 +12,4 @@ First standalone release. Implements GDM 2.0.
 - Arrow chains in `@arrows` are written so that saving twice gives the same text.
 - Formal grammar and versioning policy in `docs/GDM.md`.
 - Tests with `node --test`.
+- The board uses the system UI and monospace fonts (no web fonts are loaded) and a neutral grey palette with a blue accent, in light and dark themes.
