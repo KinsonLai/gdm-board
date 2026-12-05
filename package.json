@@ -1,0 +1,31 @@
+{
+  "name": "gdm-board",
+  "version": "0.1.0",
+  "description": "A live game design board backed by GDM, a CSS-style plain-text markup for game loops, features and assets. Includes a browser board and an MCP server for AI agents.",
+  "keywords": ["game-design", "gamedev", "design-board", "markup", "mcp", "loops", "roadmap"],
+  "license": "MIT",
+  "author": "KinsonLai",
+  "repository": { "type": "git", "url": "git+https://github.com/KinsonLai/gdm-board.git" },
+  "main": "lib/gdm.js",
+  "exports": {
+    ".": "./lib/gdm.js",
+    "./server": "./lib/server.mjs",
+    "./mcp": "./lib/mcp.mjs",
+    "./config": "./lib/config.mjs",
+    "./adapters/generic": "./lib/adapters/generic.mjs",
+    "./adapters/flutter": "./lib/adapters/flutter.mjs",
+    "./adapters/common": "./lib/adapters/common.mjs",
+    "./package.json": "./package.json"
+  },
+  "bin": {
+    "gdm-board": "bin/gdm-board.mjs",
+    "gdm-board-mcp": "bin/gdm-board-mcp.mjs"
+  },
+  "files": ["bin/", "lib/", "web/", "examples/", "docs/", "LICENSE", "THIRD-PARTY-NOTICES.md", "README.md", "CHANGELOG.md"],
+  "engines": { "node": ">=18.17" },
+  "scripts": {
+    "start": "node bin/gdm-board.mjs",
+    "mcp": "node bin/gdm-board-mcp.mjs",
+    "test": "node --test"
+  }
+}

@@ -1,0 +1,67 @@
+/* Game Design Markup 2 (CSS-style). Edit here, in the board UI, or through the gdm-board MCP server.
+   Spec: docs/GDM.md in the gdm-board package. Your own comments are kept; this header and the ─── headings are rewritten. */
+
+@board "Tiny Lighthouse" {
+  desc: "A cozy idle game: keep the light burning, guide boats home",
+        "Starter board made by gdm-board; edit it in the browser or here";
+}
+
+/* ─── Variables (optional): tuning numbers, used in any text as var(--name) ─── */
+:root {
+  --oil-price:    20 coins;
+  --night-length: 90s;
+}
+
+/* ─── Milestones ─── */
+@milestone v0.1 "First night" shipped;
+@milestone v0.2 "Storms" building;
+
+/* ─── Loops: each path tags the arrows along it ─── */
+
+/* The one loop the whole game is built around. */
+@loop core "Keep the light on" #e0a326 {
+  path: fish -> coins -> buy_oil -> lamp -> boats -> fish;
+}
+
+/* ─── Areas & cards ─── card types: screen action system currency reward progress social money note
+   A card is  type#id "Title" status @milestone;  — only what differs from its area is written. */
+
+area#harbor #d9683a shipped @v0.1 {
+  action#fish "Catch fish" {
+    ref: src/harbor/fishing.ts, Harbor.cast;
+    desc: "Tap the water to cast",
+          "Bigger fish bite at night";
+  }
+  currency#coins;
+  action#buy_oil "Buy lamp oil" { desc: "Costs " var(--oil-price) " a barrel"; }
+}
+
+area#tower "Lighthouse" #4b8a5b shipped {
+  system#lamp "The lamp" @v0.1 { desc: "Burns oil through a night of " var(--night-length); }
+  system#boats "Boats come home" @v0.1;
+  // Storms are the v0.2 twist: still being tuned.
+  system#storm "Storm nights" building @v0.2 {
+    desc: "Waves hide the fish",
+          "The lamp burns twice as fast";
+  }
+  reward#keeper_badge idea;
+}
+
+/* ─── Arrows ─── kinds: -> -gain-> -spend-> -unlock-> -boost-> -reset->   chains: a -> b -> c;   label: a -> b "label"; */
+@arrows {
+  /* ── Harbor ── */
+  fish -gain-> coins -spend-> buy_oil -> lamp;
+
+  /* ── Lighthouse ── */
+  storm -reset-> lamp "drains oil";
+  lamp -> boats -unlock-> keeper_badge;
+  boats -> fish;
+}
+
+/* ─── Assets ─── kinds: image sprite sound music font data video other
+   An asset is  kind#id "Title" status @milestone url("path/file.ext") { for: cards that use it; } */
+
+assets#audio "Sounds" #3a78c4 {
+  sound#splash url("assets/audio/splash.wav") { for: fish; }
+  music#night_theme idea { for: lamp; }
+}

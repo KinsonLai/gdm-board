@@ -1,0 +1,2 @@
+area#harbor { action#fish; currency#coins; action#buy_oil; }
+@loop core { path: fish -> coins -> buy_oil -> fish; }

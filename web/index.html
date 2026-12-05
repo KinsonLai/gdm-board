@@ -1,0 +1,2068 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Game Design Board</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500&family=Pixelify+Sans:wght@500;600;700&display=swap">
+<style>
+/* Layout: top bar + tab strip; left = find & loops, centre = auto-laid-out canvas (or a page: roadmap / markup), right = inspector */
+:root {
+  --canvas: #ebe9e4; --dot: #d3cec6; --panel: #fbfaf7; --panel-2: #f2f0eb; --line: #dcd8d0; --line-2: #c9c4bb;
+  --fg: #2a2521; --muted: #6e665e; --faint: #9a928a; --card: #ffffff;
+  --accent: #2c7867; --accent-soft: #d9ece6; --accent-fg: #ffffff; --danger: #b8432f;
+  --shadow: 0 1px 2px rgba(42,37,33,.08), 0 4px 12px rgba(42,37,33,.06); --shadow-lg: 0 10px 30px rgba(42,37,33,.16);
+  --t-screen: #3a78c4; --t-action: #d9683a; --t-system: #4b8a5b; --t-currency: #be8b0f; --t-reward: #9459cf;
+  --t-progress: #4757c9; --t-social: #cc4677; --t-money: #178f80; --t-note: #857d73;
+  --k-flow: #7b736a; --k-gain: #34945a; --k-spend: #cc5534; --k-unlock: #6b67a6; --k-boost: #b8860b; --k-reset: #8a4fe0;
+  --s-idea: #a19a91; --s-planned: #3f86d6; --s-building: #d99a12; --s-shipped: #34945a; --s-cut: #c0463a;
+  --f-display: "Pixelify Sans", "Trebuchet MS", system-ui, sans-serif;
+  --f-ui: "Inter", system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+  --f-mono: "JetBrains Mono", ui-monospace, "Cascadia Mono", Consolas, monospace;
+}
+@media (prefers-color-scheme: dark) { :root:not([data-theme="light"]) {
+  --canvas: #19181b; --dot: #2f2c33; --panel: #222125; --panel-2: #2a292e; --line: #38363c; --line-2: #4a474f;
+  --fg: #ece7e1; --muted: #a8a097; --faint: #7c766f; --card: #27262b;
+  --accent: #5cc2a7; --accent-soft: #23423a; --accent-fg: #0f1f1a; --danger: #ef7a63;
+  --shadow: 0 1px 2px rgba(0,0,0,.4), 0 4px 12px rgba(0,0,0,.25); --shadow-lg: 0 10px 30px rgba(0,0,0,.5);
+  --t-screen: #6ea6ec; --t-action: #f08a5c; --t-system: #74b885; --t-currency: #e2b43c; --t-reward: #b58cf0;
+  --t-progress: #8592f0; --t-social: #ee77a2; --t-money: #45c2b0; --t-note: #a69e94;
+  --k-flow: #9a938a; --k-gain: #5cc184; --k-spend: #ee7c5a; --k-unlock: #9c98d6; --k-boost: #e2b43c; --k-reset: #b08cff;
+  --s-idea: #8f8981; --s-planned: #6ea6ec; --s-building: #e9b440; --s-shipped: #5cc184; --s-cut: #ef7a63;
+  color-scheme: dark; } }
+:root[data-theme="dark"] {
+  --canvas: #19181b; --dot: #2f2c33; --panel: #222125; --panel-2: #2a292e; --line: #38363c; --line-2: #4a474f;
+  --fg: #ece7e1; --muted: #a8a097; --faint: #7c766f; --card: #27262b;
+  --accent: #5cc2a7; --accent-soft: #23423a; --accent-fg: #0f1f1a; --danger: #ef7a63;
+  --shadow: 0 1px 2px rgba(0,0,0,.4), 0 4px 12px rgba(0,0,0,.25); --shadow-lg: 0 10px 30px rgba(0,0,0,.5);
+  --t-screen: #6ea6ec; --t-action: #f08a5c; --t-system: #74b885; --t-currency: #e2b43c; --t-reward: #b58cf0;
+  --t-progress: #8592f0; --t-social: #ee77a2; --t-money: #45c2b0; --t-note: #a69e94;
+  --k-flow: #9a938a; --k-gain: #5cc184; --k-spend: #ee7c5a; --k-unlock: #9c98d6; --k-boost: #e2b43c; --k-reset: #b08cff;
+  --s-idea: #8f8981; --s-planned: #6ea6ec; --s-building: #e9b440; --s-shipped: #5cc184; --s-cut: #ef7a63;
+  color-scheme: dark; }
+
+* { box-sizing: border-box; }
+[hidden] { display: none !important; }
+html, body { height: 100%; margin: 0; }
+body { background: var(--canvas); color: var(--fg); font: 13px/1.45 var(--f-ui); overflow: hidden; }
+button, input, select, textarea { font: inherit; color: inherit; }
+button { cursor: pointer; }
+:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+
+.app { height: 100%; display: grid; grid-template-rows: 52px 42px 1fr; grid-template-columns: 240px minmax(0, 1fr) 320px; }
+.topbar { grid-column: 1 / -1; display: flex; align-items: center; gap: 8px; padding: 0 max(12px, env(safe-area-inset-right, 0px)) 0 max(12px, env(safe-area-inset-left, 0px)); background: var(--panel); border-bottom: 1px solid var(--line); min-width: 0; }
+.brand { display: flex; align-items: center; gap: 8px; min-width: 0; }
+.brand svg { flex: none; color: var(--accent); }
+.brand h1 { margin: 0; font: 600 17px/1 var(--f-display); letter-spacing: .01em; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.spacer { flex: 1; }
+.tb-group { display: flex; align-items: center; gap: 4px; padding-left: 8px; border-left: 1px solid var(--line); }
+.btn { display: inline-flex; align-items: center; gap: 6px; height: 32px; padding: 0 11px; border-radius: 7px; border: 1px solid var(--line); background: var(--card); font-weight: 500; white-space: nowrap; }
+.btn:hover { border-color: var(--line-2); background: var(--panel-2); }
+.btn.primary { background: var(--accent); border-color: var(--accent); color: var(--accent-fg); }
+.btn.on { background: var(--accent-soft); border-color: var(--accent); }
+.btn.icon { width: 32px; padding: 0; justify-content: center; }
+.btn.danger { color: var(--danger); }
+.btn.small { height: 27px; padding: 0 9px; font-size: 12px; }
+.btn:disabled { opacity: .4; cursor: default; }
+.sync { display: inline-flex; align-items: center; gap: 6px; color: var(--muted); font-size: 12px; white-space: nowrap; }
+.sync i { width: 8px; height: 8px; border-radius: 50%; background: var(--faint); }
+.sync.live i { background: var(--s-shipped); box-shadow: 0 0 0 3px color-mix(in srgb, var(--s-shipped) 25%, transparent); }
+.sync.err i { background: var(--danger); }
+
+/* Tabs */
+.tabs { grid-column: 1 / -1; display: flex; align-items: stretch; gap: 2px; padding: 0 max(10px, env(safe-area-inset-right, 0px)) 0 max(10px, env(safe-area-inset-left, 0px)); background: var(--panel); border-bottom: 1px solid var(--line); overflow-x: auto; scrollbar-width: thin; }
+.tab { display: inline-flex; align-items: center; gap: 7px; padding: 0 12px; border: 0; border-bottom: 2.5px solid transparent; background: none; color: var(--muted); font-weight: 500; white-space: nowrap; }
+.tab:hover { color: var(--fg); }
+.tab.on { color: var(--fg); border-bottom-color: var(--ac, var(--accent)); font-weight: 600; }
+.tab i { width: 9px; height: 9px; border-radius: 3px; background: var(--ac); }
+.tab b { font-weight: 500; font-size: 11px; color: var(--faint); font-variant-numeric: tabular-nums; }
+.tab svg { width: 15px; height: 15px; }
+.tab-sep { width: 1px; background: var(--line); margin: 9px 6px; flex: none; }
+
+/* Side panels */
+.side { background: var(--panel); overflow-y: auto; min-width: 0; }
+.left { border-right: 1px solid var(--line); padding: 14px 14px 30px; display: flex; flex-direction: column; gap: 18px; }
+.right { border-left: 1px solid var(--line); padding: 16px 16px 40px; }
+.sec-h { display: flex; align-items: center; justify-content: space-between; margin: 0 0 8px; font: 600 11px/1 var(--f-ui); letter-spacing: .08em; text-transform: uppercase; color: var(--muted); }
+.sec-h button { border: 0; background: none; color: var(--accent); font-weight: 600; font-size: 12px; letter-spacing: 0; text-transform: none; padding: 2px 4px; }
+.searchbox { position: relative; }
+.search { width: 100%; height: 34px; border: 1px solid var(--line); border-radius: 8px; background: var(--card); padding: 0 10px; }
+.search:focus { outline: none; border-color: var(--accent); }
+.results { position: absolute; left: 0; right: 0; top: 38px; z-index: 30; background: var(--panel); border: 1px solid var(--line); border-radius: 9px; box-shadow: var(--shadow-lg); padding: 4px; max-height: 340px; overflow-y: auto; }
+.list { display: flex; flex-direction: column; gap: 2px; }
+.row { display: flex; align-items: center; gap: 8px; padding: 6px 8px; border-radius: 7px; border: 1px solid transparent; background: none; text-align: left; width: 100%; min-width: 0; }
+.row:hover, .row.kb { background: var(--panel-2); }
+.row.on { background: var(--accent-soft); border-color: color-mix(in srgb, var(--accent) 50%, transparent); }
+.row .nm { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.row .ct { color: var(--faint); font-variant-numeric: tabular-nums; font-size: 12px; white-space: nowrap; }
+.row.off .nm, .row.off .kline { opacity: .35; }
+.loopicon { width: 18px; height: 18px; flex: none; color: var(--lc); }
+.sw { width: 12px; height: 12px; border-radius: 3px; flex: none; background: color-mix(in srgb, var(--tc) 18%, var(--card)); border: 1.5px solid var(--tc); }
+.kline { width: 34px; height: 10px; flex: none; overflow: visible; }
+.chips { display: flex; flex-wrap: wrap; gap: 6px; }
+.chip { display: inline-flex; align-items: center; gap: 6px; height: 28px; padding: 0 10px; border-radius: 14px; border: 1px solid var(--line); background: var(--card); font-size: 12px; font-weight: 500; }
+.chip i { width: 8px; height: 8px; border-radius: 50%; background: var(--sc); }
+.chip b { font-weight: 600; color: var(--muted); font-variant-numeric: tabular-nums; }
+.chip.on { border-color: var(--sc); background: color-mix(in srgb, var(--sc) 14%, var(--card)); }
+.hint-small { color: var(--faint); font-size: 12px; margin: 6px 2px 0; }
+details.legend summary { cursor: pointer; list-style: none; }
+details.legend summary::-webkit-details-marker { display: none; }
+details.legend summary .sec-h::after { content: "▸"; font-size: 11px; }
+details.legend[open] summary .sec-h::after { content: "▾"; }
+
+/* Stage */
+#stage { position: relative; min-width: 0; overflow: hidden; }
+#viewport { position: absolute; inset: 0; overflow: hidden; touch-action: none; user-select: none; -webkit-user-select: none; background-color: var(--canvas); background-image: radial-gradient(var(--dot) 1.1px, transparent 1.2px); }
+#viewport.panning { cursor: grabbing; }
+#world { position: absolute; left: 0; top: 0; transform-origin: 0 0; }
+#world.anim { transition: transform .35s ease; }
+#frames, #nodes, #labels { position: absolute; left: 0; top: 0; }
+#edges { position: absolute; left: -10000px; top: -10000px; width: 30000px; height: 30000px; pointer-events: none; overflow: visible; }
+#measure { position: absolute; left: -9999px; top: 0; visibility: hidden; }
+
+.frame { position: absolute; border-radius: 16px; border: 1.5px solid color-mix(in srgb, var(--ac) 40%, transparent); background: color-mix(in srgb, var(--ac) 6%, transparent); }
+.frame-h { position: absolute; left: 14px; top: 12px; display: inline-flex; align-items: center; gap: 7px; font: 600 15px/1 var(--f-display); letter-spacing: .02em; color: var(--fg); background: none; border: 0; padding: 0; }
+.frame-h i { width: 10px; height: 10px; border-radius: 3px; background: var(--ac); }
+.frame-h:hover { text-decoration: underline; }
+
+.card { position: absolute; width: 220px; padding: 8px 11px 10px; border-radius: 10px; user-select: none; cursor: pointer;
+  background: color-mix(in srgb, var(--tc) 7%, var(--card)); border: 1.5px solid color-mix(in srgb, var(--tc) 50%, var(--line)); box-shadow: var(--shadow); transition: opacity .18s; }
+.card:hover { border-color: var(--tc); }
+.card.sel { outline: 2.5px solid var(--accent); outline-offset: 2px; }
+.card.type-currency { border-radius: 22px; border-width: 2.5px; padding-left: 15px; padding-right: 15px; }
+.card.type-note { background: color-mix(in srgb, #f2d36b 22%, var(--card)); border-color: color-mix(in srgb, #c9a227 55%, var(--line)); }
+.card.st-idea, .card.st-planned { border-style: dashed; }
+.card.st-cut { opacity: .55; }
+.card.st-cut .c-title { text-decoration: line-through; }
+.card.big { width: 260px; box-shadow: var(--shadow-lg); }
+.c-top { display: flex; align-items: center; justify-content: space-between; gap: 6px; margin-bottom: 2px; }
+.c-type { font: 600 10px/1.2 var(--f-ui); letter-spacing: .07em; text-transform: uppercase; color: var(--tc); }
+.c-status { display: inline-flex; align-items: center; gap: 4px; font-size: 10.5px; color: var(--muted); white-space: nowrap; }
+.c-status i { width: 7px; height: 7px; border-radius: 50%; background: var(--sc); }
+.c-title { font: 600 14.5px/1.25 var(--f-ui); overflow-wrap: anywhere; }
+.c-desc { margin-top: 3px; font-size: 11.5px; line-height: 1.4; color: var(--muted); }
+.dl { list-style: none; margin: 0; padding: 0; }
+.dl li { position: relative; padding-left: 10px; }
+.dl li::before { content: ""; position: absolute; left: 1px; top: .62em; width: 4px; height: 4px; border-radius: 50%; background: currentColor; opacity: .55; }
+.c-desc li { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.dl .more { color: var(--faint); padding-left: 10px; font-size: .92em; }
+.dl .more::before { display: none; }
+.dlist { display: flex; flex-direction: column; gap: 4px; }
+.drow { display: grid; grid-template-columns: 12px minmax(0, 1fr) 20px; align-items: center; gap: 4px; }
+.drow .dot { color: var(--faint); text-align: center; font-size: 13px; line-height: 1; }
+.drow input { width: 100%; border: 1px solid var(--line); border-radius: 6px; background: var(--card); padding: 5px 8px; font-size: 12.5px; }
+.drow input:focus { outline: none; border-color: var(--accent); }
+.drow.add input { border-style: dashed; background: transparent; }
+.drow .x { border: 0; background: none; color: var(--faint); font-size: 15px; cursor: pointer; padding: 0; opacity: 0; }
+.drow:hover .x, .drow input:focus + .x { opacity: 1; }
+.drow .x:hover { color: var(--danger); }
+.c-foot { display: flex; align-items: center; flex-wrap: wrap; gap: 5px; margin-top: 7px; }
+.c-tag { font: 500 10.5px/1 var(--f-mono); padding: 3px 6px; border-radius: 5px; background: color-mix(in srgb, var(--tc) 13%, transparent); }
+.c-area { display: inline-flex; align-items: center; gap: 4px; font-size: 10.5px; color: var(--muted); }
+.c-area i { width: 7px; height: 7px; border-radius: 2px; background: var(--ac); }
+.c-loops { display: inline-flex; gap: 3px; margin-left: auto; }
+.c-loops i { width: 9px; height: 9px; border-radius: 50%; background: var(--lc); border: 1.5px solid var(--card); box-shadow: 0 0 0 1px var(--lc); }
+.port { position: absolute; right: -8px; top: 50%; width: 15px; height: 15px; margin-top: -7.5px; border-radius: 50%; background: var(--accent); border: 2.5px solid var(--card); cursor: crosshair; opacity: 0; transition: opacity .15s, transform .15s; }
+.card:hover .port, .card.sel .port { opacity: 1; }
+.port:hover { transform: scale(1.25); }
+.droptarget { outline: 2.5px dashed var(--accent) !important; outline-offset: 3px; }
+
+.portal { position: absolute; display: flex; align-items: center; gap: 7px; padding: 0 12px 0 10px; border-radius: 17px; cursor: pointer; user-select: none; white-space: nowrap; overflow: hidden;
+  background: var(--panel); border: 1.5px dashed color-mix(in srgb, var(--ac) 70%, var(--line)); color: var(--fg); font-size: 12px; font-weight: 500; transition: opacity .18s; }
+.portal:hover { border-style: solid; }
+.portal i { width: 8px; height: 8px; border-radius: 2px; background: var(--ac); flex: none; }
+.portal span { overflow: hidden; text-overflow: ellipsis; }
+.portal small { color: var(--faint); font-size: 11px; }
+.portal svg { width: 12px; height: 12px; color: var(--muted); flex: none; }
+
+.areanode { position: absolute; width: 250px; padding: 12px 14px; border-radius: 14px; cursor: pointer; user-select: none;
+  background: color-mix(in srgb, var(--ac) 9%, var(--card)); border: 2px solid color-mix(in srgb, var(--ac) 55%, var(--line)); box-shadow: var(--shadow); }
+.areanode:hover { border-color: var(--ac); }
+.areanode h3 { margin: 0 0 3px; display: flex; align-items: center; gap: 8px; font: 600 17px/1.15 var(--f-display); }
+.areanode h3 i { width: 11px; height: 11px; border-radius: 3px; background: var(--ac); }
+.areanode p { margin: 0 0 9px; color: var(--muted); font-size: 12px; line-height: 1.4; }
+.a-meta { display: flex; align-items: center; justify-content: space-between; font-size: 11.5px; color: var(--muted); }
+.minibar { display: flex; height: 6px; border-radius: 3px; overflow: hidden; background: var(--panel-2); margin-top: 6px; }
+.minibar i { display: block; background: var(--sc); }
+
+.mm-root { position: absolute; padding: 14px 22px; border-radius: 24px; background: var(--accent); color: var(--accent-fg); font: 600 19px/1.1 var(--f-display); white-space: nowrap; box-shadow: var(--shadow-lg); }
+.mm-area { position: absolute; display: flex; align-items: center; gap: 8px; padding: 8px 14px; border-radius: 18px; cursor: pointer; white-space: nowrap;
+  background: color-mix(in srgb, var(--ac) 14%, var(--card)); border: 2px solid var(--ac); font: 600 14px/1.1 var(--f-display); box-shadow: var(--shadow); }
+.mm-area b { font: 500 11px var(--f-ui); color: var(--muted); }
+.mm-card { position: absolute; display: flex; align-items: center; gap: 7px; padding: 0 10px; height: 30px; border-radius: 8px; cursor: pointer; white-space: nowrap; overflow: hidden;
+  background: var(--card); border: 1px solid color-mix(in srgb, var(--tc) 45%, var(--line)); font-size: 12.5px; font-weight: 500; transition: opacity .18s; }
+.mm-card:hover { border-color: var(--tc); }
+.mm-card.sel { outline: 2.5px solid var(--accent); outline-offset: 1px; }
+.mm-card .d { width: 8px; height: 8px; border-radius: 50%; background: var(--sc); flex: none; }
+.mm-card span { overflow: hidden; text-overflow: ellipsis; }
+
+.loopcenter { position: absolute; width: 300px; text-align: center; }
+.loopcenter svg { width: 56px; height: 56px; color: var(--lc); }
+.loopcenter h3 { margin: 6px 0 6px; font: 600 22px/1.15 var(--f-display); color: var(--fg); }
+.loopcenter p { margin: 0; color: var(--muted); font-size: 13px; line-height: 1.5; }
+.loopcenter .lc-n { margin-top: 10px; font-size: 12px; color: var(--faint); }
+
+.dim { opacity: .13 !important; }
+.edge .line { fill: none; stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round; }
+.edge .halo { fill: none; stroke-width: 9; stroke-opacity: .25; stroke-linecap: round; stroke-linejoin: round; }
+.edge .halo.h2 { stroke-width: 15; stroke-opacity: .15; }
+.edge .hit { fill: none; stroke: transparent; stroke-width: 14; pointer-events: stroke; cursor: pointer; }
+.edge { transition: opacity .18s; }
+.edge.k-flow .line { stroke: var(--k-flow); } .edge.k-flow .arrow { fill: var(--k-flow); }
+.edge.k-gain .line { stroke: var(--k-gain); } .edge.k-gain .arrow { fill: var(--k-gain); }
+.edge.k-spend .line { stroke: var(--k-spend); } .edge.k-spend .arrow { fill: var(--k-spend); }
+.edge.k-unlock .line { stroke: var(--k-unlock); stroke-dasharray: 7 5; } .edge.k-unlock .arrow { fill: var(--k-unlock); }
+.edge.k-boost .line { stroke: var(--k-boost); stroke-dasharray: 1.5 5; stroke-width: 2.4; } .edge.k-boost .arrow { fill: var(--k-boost); }
+.edge.k-reset .line { stroke: var(--k-reset); stroke-dasharray: 11 5; stroke-width: 2.6; } .edge.k-reset .arrow { fill: var(--k-reset); }
+.edge.k-agg .line { stroke: var(--k-flow); } .edge.k-agg .arrow { fill: var(--k-flow); }
+.edge.k-tree .line { stroke: var(--ac); stroke-width: 2.2; opacity: .7; }
+.edge.hot .line { stroke-width: 3; }
+.edge.sel .line { stroke: var(--accent) !important; stroke-width: 3.2; }
+.edge.sel .arrow { fill: var(--accent) !important; }
+.edge.flowing .line { stroke-dasharray: 9 7 !important; stroke-width: 2.8; animation: flow .7s linear infinite; }
+@keyframes flow { to { stroke-dashoffset: -16; } }
+.tmpline { fill: none; stroke: var(--accent); stroke-width: 2; stroke-dasharray: 6 5; }
+.elabel { position: absolute; padding: 1px 6px; border-radius: 6px; background: var(--canvas); color: var(--muted); font: 500 11px/16px var(--f-ui); white-space: nowrap; pointer-events: none; transition: opacity .18s; }
+.elabel.hot { color: var(--fg); font-weight: 600; }
+
+.crumb { position: absolute; left: 14px; top: 12px; display: flex; align-items: center; gap: 6px; max-width: calc(100% - 28px); padding: 6px 8px 6px 12px; border-radius: 10px; background: color-mix(in srgb, var(--panel) 92%, transparent); border: 1px solid var(--line); box-shadow: var(--shadow); font-size: 12.5px; color: var(--muted); }
+.crumb b { color: var(--fg); font-weight: 600; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.crumb button.lnk { border: 0; background: none; padding: 0; color: var(--accent); font-weight: 500; }
+.crumb .tip { color: var(--faint); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.zoombar { position: absolute; right: 14px; bottom: 14px; display: flex; gap: 4px; align-items: center; padding: 4px; border-radius: 10px; background: var(--panel); border: 1px solid var(--line); box-shadow: var(--shadow); }
+.zoombar span { min-width: 44px; text-align: center; font-variant-numeric: tabular-nums; color: var(--muted); font-size: 12px; }
+.busy { position: absolute; right: 14px; top: 12px; padding: 6px 11px; border-radius: 8px; background: var(--panel); border: 1px solid var(--line); color: var(--muted); font-size: 12px; }
+.empty-state { position: absolute; inset: 0; display: grid; place-items: center; padding: 24px; }
+.empty-state > div { max-width: 460px; text-align: center; padding: 26px; border-radius: 16px; background: var(--panel); border: 1px solid var(--line); box-shadow: var(--shadow); }
+.empty-state h2 { margin: 0 0 8px; font: 600 22px/1.2 var(--f-display); }
+.empty-state p { margin: 0 0 16px; color: var(--muted); }
+.empty-state code, .insp code { font: 12px var(--f-mono); background: var(--panel-2); padding: 1px 5px; border-radius: 4px; }
+
+/* Pages (roadmap, markup) */
+#page { position: absolute; inset: 0; overflow: auto; background: var(--panel); }
+.rm { padding: 16px max(18px, env(safe-area-inset-right, 0px)) 24px max(18px, env(safe-area-inset-left, 0px)); }
+.rm-head { display: flex; align-items: center; flex-wrap: wrap; gap: 10px; margin-bottom: 14px; }
+.rm-head h2 { margin: 0; font: 600 20px/1 var(--f-display); }
+.rm-head select { height: 30px; border: 1px solid var(--line); border-radius: 7px; background: var(--card); padding: 0 8px; }
+.rm-cols { display: grid; grid-template-columns: repeat(5, minmax(200px, 1fr)); gap: 12px; overflow-x: auto; }
+.rm-col { display: flex; flex-direction: column; gap: 6px; min-width: 0; padding: 10px; border-radius: 12px; background: var(--panel-2); }
+.rm-col h4 { margin: 0 0 4px; display: flex; align-items: center; gap: 7px; font-size: 12px; font-weight: 600; letter-spacing: .05em; text-transform: uppercase; color: var(--muted); }
+.rm-col h4 i { width: 9px; height: 9px; border-radius: 50%; background: var(--sc); }
+.rm-col h4 b { margin-left: auto; font-variant-numeric: tabular-nums; }
+.rm-card { text-align: left; border: 1px solid var(--line); border-radius: 8px; background: var(--card); padding: 8px 10px; display: flex; flex-direction: column; gap: 3px; }
+.rm-card:hover { border-color: var(--accent); }
+.rm-card .t { font-weight: 600; font-size: 12.5px; }
+.rm-card .m { display: flex; align-items: center; gap: 6px; font-size: 11px; color: var(--muted); }
+.rm-card .m i { width: 8px; height: 8px; border-radius: 2px; background: var(--ac); }
+.rm-empty { color: var(--faint); font-size: 12px; padding: 6px 2px; }
+.mk { display: grid; grid-template-columns: minmax(0, 1fr) 300px; height: 100%; }
+.mk-main { display: flex; flex-direction: column; min-width: 0; min-height: 0; }
+.mk-bar { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; padding: 10px 16px; border-bottom: 1px solid var(--line); }
+.mk-bar h2 { margin: 0; font: 600 18px/1 var(--f-display); }
+.mk-bar .st { font-size: 12px; color: var(--muted); }
+.mk-bar .st.bad { color: var(--danger); font-weight: 600; }
+#mkText { flex: 1; min-height: 0; width: 100%; resize: none; border: 0; outline: none; padding: 14px 18px 40px; background: var(--card); font: 12.5px/1.6 var(--f-mono); tab-size: 2; white-space: pre; }
+.mk-side { border-left: 1px solid var(--line); padding: 14px 16px; overflow: auto; font-size: 12.5px; }
+.mk-side pre { white-space: pre-wrap; font: 11.5px/1.55 var(--f-mono); color: var(--muted); margin: 0; }
+.mk-err { margin: 0 0 12px; padding: 0; list-style: none; display: flex; flex-direction: column; gap: 4px; }
+.mk-err li { padding: 6px 8px; border-radius: 7px; background: color-mix(in srgb, var(--danger) 10%, var(--card)); border: 1px solid color-mix(in srgb, var(--danger) 35%, var(--line)); cursor: pointer; }
+.mk-err li.warn { background: color-mix(in srgb, var(--s-building) 10%, var(--card)); border-color: color-mix(in srgb, var(--s-building) 35%, var(--line)); }
+
+/* Inspector */
+.insp h2 { margin: 0 0 2px; font: 600 18px/1.2 var(--f-display); }
+.insp .sub { color: var(--muted); font-size: 12px; margin-bottom: 14px; }
+.field { display: flex; flex-direction: column; gap: 5px; margin-bottom: 12px; }
+.field > label, .lbl { font-size: 11px; font-weight: 600; letter-spacing: .06em; text-transform: uppercase; color: var(--muted); }
+.field input, .field select, .field textarea { width: 100%; border: 1px solid var(--line); border-radius: 7px; background: var(--card); padding: 7px 9px; }
+.field input:focus, .field select:focus, .field textarea:focus { outline: none; border-color: var(--accent); }
+.field textarea { resize: vertical; min-height: 70px; line-height: 1.45; }
+.field .big { font-weight: 600; font-size: 15px; }
+.two { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+.fmsg { font-size: 11.5px; line-height: 1.35; color: var(--faint); min-height: 0; margin: -1px 2px 0; }
+.fmsg:empty { display: none; }
+.fmsg.err { color: var(--danger); font-weight: 500; }
+.fmsg.warn { color: var(--s-building); }
+.fmsg.prev { color: var(--accent); }
+.field input.bad, .field textarea.bad, .miniform input.bad { border-color: var(--danger); box-shadow: 0 0 0 2px color-mix(in srgb, var(--danger) 18%, transparent); }
+.miniform { border: 1px dashed var(--line-2); border-radius: 9px; padding: 10px; margin: -4px 0 12px; background: var(--panel-2); }
+.miniform input { width: 100%; border: 1px solid var(--line); border-radius: 7px; background: var(--card); padding: 6px 8px; font-size: 12.5px; }
+.miniform .actions { margin-top: 8px; padding-top: 0; border-top: 0; }
+.miniform b { display: block; font-size: 11px; letter-spacing: .06em; text-transform: uppercase; color: var(--muted); margin-bottom: 6px; }
+.tbl { display: flex; flex-direction: column; gap: 5px; margin-bottom: 10px; }
+.tbl .tr { display: grid; grid-template-columns: minmax(0, 1.9fr) minmax(0, 1fr) auto auto; gap: 5px; align-items: center; }
+.tbl .tr.ms { grid-template-columns: 58px minmax(0, 1fr) 84px auto auto; }
+.tbl .tr.ms code { overflow: hidden; text-overflow: ellipsis; }
+.tbl input, .tbl select { width: 100%; min-width: 0; border: 1px solid var(--line); border-radius: 6px; background: var(--card); padding: 4px 7px; font-size: 12px; height: 27px; }
+.tbl input.mono, .tbl code { font-family: var(--f-mono); font-size: 11.5px; }
+.tbl code { color: var(--muted); }
+.tbl .n { font-size: 11px; color: var(--faint); white-space: nowrap; min-width: 34px; text-align: right; }
+.tbl .x { border: 0; background: none; color: var(--faint); font-size: 16px; line-height: 1; padding: 0 3px; cursor: pointer; }
+.tbl .x:hover { color: var(--danger); }
+.var-ref { font-family: var(--f-mono); font-size: 11px; color: var(--accent); cursor: copy; }
+.two .field { min-width: 0; }
+.conn { display: flex; flex-direction: column; gap: 3px; margin-bottom: 14px; }
+.conn button { display: flex; align-items: center; gap: 7px; width: 100%; text-align: left; border: 1px solid var(--line); background: var(--card); border-radius: 7px; padding: 6px 8px; font-size: 12.5px; min-width: 0; }
+.conn button:hover { border-color: var(--accent); }
+.conn button .nm { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.conn button .kl { color: var(--faint); font-size: 11px; white-space: nowrap; max-width: 45%; overflow: hidden; text-overflow: ellipsis; }
+.conn .empty { color: var(--faint); font-size: 12px; }
+.looptags { display: flex; flex-wrap: wrap; gap: 6px; margin-bottom: 14px; }
+.looptag { display: inline-flex; align-items: center; gap: 5px; padding: 3px 9px 3px 6px; border-radius: 12px; border: 1.5px solid var(--lc); font-size: 12px; font-weight: 500; background: color-mix(in srgb, var(--lc) 10%, var(--card)); }
+.looptag svg { width: 14px; height: 14px; color: var(--lc); }
+.checks { display: flex; flex-direction: column; gap: 4px; }
+.checks label { display: flex; align-items: center; gap: 8px; padding: 5px 7px; border-radius: 6px; border: 1px solid var(--line); background: var(--card); font-size: 12.5px; }
+.checks input { accent-color: var(--accent); }
+.actions { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 18px; padding-top: 14px; border-top: 1px solid var(--line); }
+.colors { display: flex; flex-wrap: wrap; gap: 6px; }
+.colors button { width: 26px; height: 26px; border-radius: 50%; border: 2px solid var(--card); background: var(--c); box-shadow: 0 0 0 1px var(--line-2); }
+.colors button.on { box-shadow: 0 0 0 2.5px var(--fg); }
+.stats { display: grid; grid-template-columns: repeat(2, 1fr); gap: 8px; margin-bottom: 16px; }
+.stat { padding: 10px; border-radius: 9px; background: var(--panel-2); border: 1px solid var(--line); }
+.stat b { display: block; font: 600 22px/1.1 var(--f-display); font-variant-numeric: tabular-nums; }
+.stat span { color: var(--muted); font-size: 11.5px; }
+.bar { display: flex; height: 10px; border-radius: 5px; overflow: hidden; background: var(--panel-2); margin: 4px 0 8px; }
+.bar i { display: block; background: var(--sc); }
+.help { margin: 0; padding: 0; list-style: none; display: flex; flex-direction: column; gap: 7px; color: var(--muted); font-size: 12.5px; }
+.help b { color: var(--fg); font-weight: 600; }
+kbd { font: 500 11px var(--f-mono); padding: 1px 5px; border: 1px solid var(--line-2); border-bottom-width: 2px; border-radius: 4px; background: var(--card); color: var(--fg); }
+
+.menu { position: fixed; z-index: 40; background: var(--panel); border: 1px solid var(--line); border-radius: 10px; box-shadow: var(--shadow-lg); padding: 6px; display: flex; flex-direction: column; gap: 2px; min-width: 230px; }
+.toast { position: fixed; left: 50%; bottom: 24px; transform: translateX(-50%); padding: 9px 16px; border-radius: 9px; background: var(--fg); color: var(--canvas); font-weight: 500; box-shadow: var(--shadow-lg); z-index: 50; pointer-events: none; max-width: calc(100% - 32px); }
+
+/* Assets */
+.ath { width: var(--s); height: var(--s); flex: none; display: inline-grid; place-items: center; border-radius: 6px; overflow: hidden; background: color-mix(in srgb, var(--fg) 5%, transparent); color: var(--muted); }
+canvas.ath { image-rendering: pixelated; }
+.ath img { width: 100%; height: 100%; object-fit: contain; }
+.ath.empty { border: 1.5px dashed var(--line-2); background: none; font-size: calc(var(--s) * .4); color: var(--faint); }
+.ath.broken { outline: 1.5px solid var(--danger); }
+.ath.play { border: 0; color: var(--accent); padding: 0; }
+.ath.play svg { width: 45%; height: 45%; }
+.ath.play.on { background: var(--accent-soft); }
+.ath.font { font-size: calc(var(--s) * .42); color: var(--fg); }
+.ath.kindglyph { font: 600 calc(var(--s) * .2)/1 var(--f-mono); }
+.athumbs { display: flex; align-items: center; gap: 3px; margin-top: 7px; }
+.athumbs .ath { border-radius: 4px; }
+.acount { margin-left: auto; display: inline-flex; align-items: center; gap: 3px; font-size: 10.5px; color: var(--muted); }
+.acount svg { width: 12px; height: 12px; }
+.as-page { padding: 16px max(18px, env(safe-area-inset-right, 0px)) 40px max(18px, env(safe-area-inset-left, 0px)); }
+.as-head { display: flex; align-items: center; flex-wrap: wrap; gap: 8px; margin-bottom: 12px; }
+.as-head h2 { margin: 0 6px 0 0; font: 600 20px/1 var(--f-display); }
+.as-head input, .as-head select { height: 30px; border: 1px solid var(--line); border-radius: 7px; background: var(--card); padding: 0 9px; }
+.as-head input { width: 200px; max-width: 100%; }
+.as-sum { display: flex; flex-wrap: wrap; gap: 6px; margin-bottom: 14px; }
+.a-banner { padding: 10px 12px; margin-bottom: 14px; border-radius: 10px; border: 1px solid color-mix(in srgb, var(--s-building) 45%, var(--line)); background: color-mix(in srgb, var(--s-building) 9%, var(--card)); }
+.a-banner .row-l { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; }
+.a-banner ul { margin: 8px 0 0; padding: 0; list-style: none; display: flex; flex-direction: column; gap: 3px; max-height: 220px; overflow: auto; }
+.a-banner li { display: flex; align-items: center; gap: 8px; font-size: 12px; }
+.a-banner li code { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.agroup { margin-bottom: 18px; }
+.agroup-h { display: flex; align-items: center; gap: 8px; margin: 0 0 8px; }
+.agroup-h button.gname { display: inline-flex; align-items: center; gap: 7px; border: 0; background: none; padding: 0; font: 600 15px/1.2 var(--f-display); color: var(--fg); white-space: nowrap; }
+.agroup-h button.gname i { width: 10px; height: 10px; border-radius: 3px; background: var(--ac); }
+.agroup-h .ct { color: var(--faint); font-size: 12px; }
+.agroup-h p { margin: 0; color: var(--muted); font-size: 12px; flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.agrid { display: grid; grid-template-columns: repeat(auto-fill, minmax(124px, 1fr)); gap: 8px; }
+.atile { position: relative; display: flex; flex-direction: column; align-items: center; gap: 5px; padding: 10px 8px 8px; border-radius: 10px; border: 1px solid var(--line); background: var(--card); cursor: pointer; text-align: center; min-width: 0; }
+.atile:hover { border-color: var(--line-2); }
+.atile.sel { outline: 2.5px solid var(--accent); outline-offset: 1px; }
+.atile.st-idea, .atile.st-planned { border-style: dashed; }
+.atile.st-cut { opacity: .5; }
+.atile-t { font-weight: 600; font-size: 12.5px; line-height: 1.25; width: 100%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.atile-m { display: inline-flex; align-items: center; gap: 4px; font-size: 11px; color: var(--muted); white-space: nowrap; max-width: 100%; overflow: hidden; }
+.atile-m i { width: 7px; height: 7px; border-radius: 50%; background: var(--sc); flex: none; }
+.atile-warn { position: absolute; top: 6px; right: 6px; width: 17px; height: 17px; border-radius: 50%; background: var(--danger); color: #fff; font: 700 11px/17px var(--f-ui); }
+.atile.add { justify-content: center; border-style: dashed; color: var(--muted); font-weight: 500; min-height: 118px; }
+.a-preview { display: grid; place-items: center; padding: 12px; margin-bottom: 12px; border-radius: 10px; background: var(--panel-2); border: 1px solid var(--line); }
+.a-probs { margin: 0 0 12px; padding: 0; list-style: none; display: flex; flex-direction: column; gap: 4px; }
+.a-probs li { padding: 6px 8px; border-radius: 7px; font-size: 12px; background: color-mix(in srgb, var(--danger) 10%, var(--card)); border: 1px solid color-mix(in srgb, var(--danger) 35%, var(--line)); }
+.a-mini { display: flex; flex-direction: column; gap: 3px; margin-bottom: 8px; }
+.a-chip { display: flex; align-items: center; gap: 8px; padding: 4px 6px; border-radius: 7px; border: 1px solid var(--line); background: var(--card); cursor: pointer; font-size: 12.5px; min-width: 0; }
+.a-chip:hover { border-color: var(--accent); }
+.a-chip .nm { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.a-chip .x { border: 0; background: none; color: var(--faint); padding: 0 4px; font-size: 15px; line-height: 1; }
+.a-chip .x:hover { color: var(--danger); }
+.a-grid { display: grid; grid-template-columns: repeat(auto-fill, 40px); gap: 4px; margin-bottom: 8px; }
+.a-cell { display: grid; place-items: center; width: 40px; height: 40px; border-radius: 7px; border: 1px solid var(--line); background: var(--card); cursor: pointer; }
+.a-cell:hover { border-color: var(--accent); }
+.a-cell.st-idea, .a-cell.st-planned { border-style: dashed; }
+.linkrow { display: flex; gap: 6px; margin-bottom: 14px; }
+.linkrow select { flex: 1; min-width: 0; height: 30px; border: 1px solid var(--line); border-radius: 7px; background: var(--card); padding: 0 6px; }
+.tab .pdot { width: 7px; height: 7px; border-radius: 50%; background: var(--danger); }
+@media (max-width: 1100px) { .app { grid-template-columns: 210px minmax(0, 1fr) 290px; } .hide-md { display: none; } }
+@media (max-width: 860px) {
+  .app { grid-template-columns: minmax(0, 1fr); }
+  .left { display: none; }
+  .right { position: fixed; left: 0; right: 0; bottom: 0; height: 46%; z-index: 20; border-left: 0; border-top: 1px solid var(--line); box-shadow: var(--shadow-lg); padding-left: max(16px, env(safe-area-inset-left, 0px)); padding-right: max(16px, env(safe-area-inset-right, 0px)); }
+  .right.empty { display: none; }
+  .hide-sm, .sync span { display: none; }
+  .mk { grid-template-columns: 1fr; } .mk-side { display: none; }
+}
+@media (prefers-reduced-motion: reduce) { .edge.flowing .line { animation: none; } #world.anim { transition: none; } }
+</style>
+</head>
+<body>
+<div class="app">
+  <header class="topbar">
+    <div class="brand">
+      <svg width="24" height="24" viewBox="0 0 24 24" aria-hidden="true"><g fill="currentColor"><ellipse cx="6" cy="9" rx="2.1" ry="2.7"/><ellipse cx="10.2" cy="5.6" rx="2.1" ry="2.7"/><ellipse cx="14.6" cy="5.6" rx="2.1" ry="2.7"/><ellipse cx="18.6" cy="9" rx="2.1" ry="2.7"/><path d="M12.3 11c3.4 0 6.2 3.3 6.2 6.1 0 2.1-1.7 3.2-3.4 3.2-1.2 0-1.9-.6-2.8-.6s-1.6.6-2.8.6C7.8 20.3 6 19.2 6 17.1 6 14.3 8.9 11 12.3 11Z"/></g></svg>
+      <h1 id="boardTitle">Design board</h1>
+    </div>
+    <div class="tb-group">
+      <button class="btn icon" id="bUndo" title="Undo (Ctrl+Z)" aria-label="Undo"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M9 14 4 9l5-5"/><path d="M4 9h11a5 5 0 0 1 0 10h-3"/></svg></button>
+      <button class="btn icon" id="bRedo" title="Redo (Ctrl+Y)" aria-label="Redo"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="m15 14 5-5-5-5"/><path d="M20 9H9a5 5 0 0 0 0 10h3"/></svg></button>
+    </div>
+    <div class="tb-group">
+      <button class="btn" id="bAddCard" title="Add a card to this area (N)">+ Card</button>
+      <button class="btn hide-sm" id="bAddArea">+ Area</button>
+      <button class="btn hide-sm" id="bAddLoop">+ Loop</button>
+    </div>
+    <div class="spacer"></div>
+    <span class="sync" id="sync"><i></i><span id="syncText">Loading…</span></span>
+    <div class="tb-group">
+      <button class="btn hide-md" id="bOpen" title="Open a .gdm file">Open</button>
+      <button class="btn primary" id="bSave" title="Save the .gdm file (Ctrl+S)">Save</button>
+      <button class="btn icon" id="bMore" aria-label="More options" title="More">⋯</button>
+    </div>
+    <input type="file" id="fileInput" accept=".gdm,.txt,.json" hidden>
+  </header>
+
+  <nav class="tabs" id="tabs" aria-label="Views"></nav>
+
+  <aside class="side left" id="left"></aside>
+
+  <main id="stage">
+    <div id="viewport" aria-label="Design canvas">
+      <div id="world">
+        <div id="frames"></div>
+        <svg id="edges" xmlns="http://www.w3.org/2000/svg"><g id="edges-g" transform="translate(10000,10000)"></g><g id="tmp-g" transform="translate(10000,10000)"></g></svg>
+        <div id="nodes"></div>
+        <div id="labels"></div>
+      </div>
+      <div id="measure"></div>
+      <div class="crumb" id="crumb"></div>
+      <div class="busy" id="busy" hidden>Arranging…</div>
+      <div class="zoombar">
+        <button class="btn icon small" id="bZoomOut" aria-label="Zoom out">−</button>
+        <span id="zoomLbl">100%</span>
+        <button class="btn icon small" id="bZoomIn" aria-label="Zoom in">+</button>
+        <button class="btn small" id="bFit" title="Fit to screen (F)">Fit</button>
+      </div>
+    </div>
+    <section id="page" hidden></section>
+    <div class="empty-state" id="emptyState" hidden></div>
+  </main>
+
+  <aside class="side right insp" id="inspector"></aside>
+</div>
+<div id="menu" class="menu" hidden></div>
+
+<script src="vendor/elk.bundled.js"></script>
+<script src="gdm.js"></script>
+<script>
+'use strict';
+const { TYPES, STATUSES, KINDS, LOOP_COLORS, AREA_COLORS } = GDM;
+const STATUS_IDS = Object.keys(STATUSES);
+const LOOP_SVG = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M20 12a8 8 0 1 1-2.34-5.66" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round"/><path d="M20.2 3.5v4.8h-4.8" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"/></svg>';
+const JUMP_SVG = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M7 17 17 7"/><path d="M8 7h9v9"/></svg>';
+const ASSET_SVG = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="4" width="18" height="16" rx="2.5"/><circle cx="9" cy="10" r="2"/><path d="m21 16-5-5-8 9"/></svg>';
+const PLAY_SVG = '<svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M8 5.5v13a1 1 0 0 0 1.5.86l10.5-6.5a1 1 0 0 0 0-1.72L9.5 4.64A1 1 0 0 0 8 5.5Z"/></svg>';
+const ICONS = {
+  assets: ASSET_SVG,
+  overview: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><rect x="3" y="3" width="7" height="7" rx="1.5"/><rect x="14" y="3" width="7" height="7" rx="1.5"/><rect x="3" y="14" width="7" height="7" rx="1.5"/><rect x="14" y="14" width="7" height="7" rx="1.5"/></svg>',
+  mindmap: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><circle cx="12" cy="12" r="3"/><circle cx="4" cy="5" r="2"/><circle cx="20" cy="5" r="2"/><circle cx="4" cy="19" r="2"/><circle cx="20" cy="19" r="2"/><path d="M6 6.5 9.6 10M18 6.5 14.4 10M6 17.5 9.6 14M18 17.5 14.4 14"/></svg>',
+  all: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><rect x="2.5" y="4" width="7" height="5" rx="1.2"/><rect x="14.5" y="4" width="7" height="5" rx="1.2"/><rect x="8.5" y="15" width="7" height="5" rx="1.2"/><path d="M9.5 6.5h5M6 9v3h12V9M12 12v3"/></svg>',
+  roadmap: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><rect x="3" y="4" width="5" height="16" rx="1.2"/><rect x="10" y="4" width="5" height="11" rx="1.2"/><rect x="17" y="4" width="4" height="7" rx="1.2"/></svg>',
+  markup: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m8 7-5 5 5 5M16 7l5 5-5 5M14 4l-4 16"/></svg>',
+};
+
+/* ---------- State ---------- */
+let doc = GDM.emptyDoc('Design board');
+let mode = 'local';            // 'server' (live file via board-server) | 'local' (browser storage + files)
+let serverVersion = null, saveT = null, saving = false, pendingSave = false, fileHandle = null, fileDirty = false;
+let view = 'overview';         // overview | mindmap | all | roadmap | markup | area:<id> | loop:<id> | card:<id>
+let tf = { x: 40, y: 40, k: 1 };
+let sel = { kind: null, id: null };   // card | arrow (id "from>to") | area | loop
+let statusFilter = null, hover = null;
+let hiddenKinds = new Set();
+let roadmapArea = '', roadmapWhat = 'cards';
+let inv = null;                                   // project asset inventory: { files, atlases, bundled } (files null when offline)
+let assetFilter = { q: '', kind: '', status: '', problems: false };
+let layoutData = null, layoutToken = 0;
+const undoStack = [], redoStack = [];
+const LS_TEXT = 'gdm-board-text', LS_UI = 'gdm-board-ui';
+
+const $ = (s, r = document) => r.querySelector(s);
+const $$ = (s, r = document) => [...r.querySelectorAll(s)];
+const R = s => GDM.resolveText(doc, s);
+/** A description (list of points) as bullets; max = how many points to show before "+N more". */
+function descHTML(s, max = 99, cls = '') {
+  const items = GDM.descItems(s); if (!items.length) return '';
+  const shown = items.slice(0, max);
+  return `<ul class="dl ${cls}">${shown.map(x => `<li title="${esc(R(x))}">${esc(R(x))}</li>`).join('')}${items.length > shown.length ? `<li class="more">+${items.length - shown.length} more</li>` : ''}</ul>`;
+}          // text with var(--x) replaced by the variable's value
+const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
+const card = id => doc.cards.find(c => c.id === id);
+const area = id => doc.areas.find(a => a.id === id);
+const loop = id => doc.loops.find(l => l.id === id);
+const arrowId = a => a.from + '>' + a.to;
+const arrowById = id => doc.arrows.find(a => arrowId(a) === id);
+const areaColor = id => (area(id) || {}).color || '#857d73';
+const viewKind = () => view.split(':')[0];
+const viewArg = () => view.split(':').slice(1).join(':');
+
+/* ---------- Undo & saving ---------- */
+const snap = () => JSON.stringify(doc);
+function pushUndo(s) { undoStack.push(s ?? snap()); if (undoStack.length > 150) undoStack.shift(); redoStack.length = 0; }
+function mutate(fn, { relayout = true } = {}) {
+  pushUndo();
+  try { fn(); } catch (e) { undoStack.pop(); toast(e.message); return false; }
+  afterChange(relayout);
+  return true;
+}
+function afterChange(relayout = true) { validateSel(); scheduleSave(); renderChrome(); if (relayout) refreshView(); }
+function undo() { if (!undoStack.length) return; redoStack.push(snap()); doc = JSON.parse(undoStack.pop()); afterChange(); toast('Undone'); }
+function redo() { if (!redoStack.length) return; undoStack.push(snap()); doc = JSON.parse(redoStack.pop()); afterChange(); toast('Redone'); }
+function validateSel() {
+  if (sel.kind === 'card' && !card(sel.id)) sel = { kind: null, id: null };
+  if (sel.kind === 'arrow' && !arrowById(sel.id)) sel = { kind: null, id: null };
+  if (sel.kind === 'area' && !area(sel.id)) sel = { kind: null, id: null };
+  if (sel.kind === 'loop' && !loop(sel.id)) sel = { kind: null, id: null };
+  if (sel.kind === 'asset' && !asset(sel.id)) sel = { kind: null, id: null };
+  if (sel.kind === 'agroup' && !agroup(sel.id)) sel = { kind: null, id: null };
+  const k = viewKind(), a = viewArg();
+  if ((k === 'area' && !area(a)) || (k === 'loop' && !loop(a)) || (k === 'card' && !card(a))) view = 'overview';
+}
+function setSync(state, text) { const s = $('#sync'); s.className = 'sync ' + state; $('#syncText').textContent = text; }
+function scheduleSave() {
+  fileDirty = true;
+  clearTimeout(saveT);
+  if (mode === 'server') { setSync('live', 'Saving…'); saveT = setTimeout(saveToServer, 350); }
+  else saveT = setTimeout(() => { try { localStorage.setItem(LS_TEXT, GDM.serialize(doc)); setSync('', fileHandle ? `Unsaved · ${fileHandle.name}` : 'Saved in this browser'); } catch (e) { setSync('err', 'Browser storage blocked'); } }, 300);
+}
+async function saveToServer() {
+  if (saving) { pendingSave = true; return; }
+  saving = true;
+  const text = GDM.serialize(doc);
+  try {
+    const r = await fetch('api/board', { method: 'PUT', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ text, base: serverVersion }) });
+    const j = await r.json();
+    if (r.status === 409) { applyRemote(j.text, j.version); toast('The file changed elsewhere, so the board reloaded it. Your last edit may need redoing.'); }
+    else if (!r.ok) { setSync('err', 'Not saved'); toast(j.error || 'Save failed'); }
+    else { serverVersion = j.version; fileDirty = false; setSync('live', 'Live · ' + j.file); }
+  } catch (e) { setSync('err', 'Server offline · not saved'); }
+  saving = false;
+  if (pendingSave) { pendingSave = false; saveToServer(); }
+}
+function applyRemote(text, version) {
+  const p = GDM.parse(text);
+  if (p.errors.length) { setSync('err', 'File has errors'); toast(`The .gdm file has ${p.errors.length} error(s); fix them in the Markup tab.`); }
+  doc = p.doc; serverVersion = version;
+  afterChangeRemote();
+}
+function afterChangeRemote() { validateSel(); renderChrome(); refreshView(false); }
+function connectEvents() {
+  if (!window.EventSource) return;
+  const es = new EventSource('api/events');
+  es.addEventListener('change', async ev => {
+    const d = JSON.parse(ev.data);
+    if (d.version === serverVersion || saving) return;
+    const r = await fetch('api/board'); const j = await r.json();
+    if (j.version === serverVersion) return;
+    applyRemote(j.text, j.version);
+    setSync('live', 'Live · ' + j.file);
+    toast('Updated from ' + j.file);
+  });
+  es.addEventListener('assets', async () => { await loadInventory(); renderTabs(); if (viewKind() === 'assets') renderAssetsPage(); renderInspector(); toast('Asset folder changed'); });
+  es.onerror = () => setSync('err', 'Reconnecting…');
+  es.onopen = () => setSync('live', 'Live · ' + ($('#syncText').dataset.file || 'file'));
+}
+
+/* ---------- Boot ---------- */
+async function boot() {
+  try { const ui = JSON.parse(localStorage.getItem(LS_UI) || '{}'); if (ui.hiddenKinds) hiddenKinds = new Set(ui.hiddenKinds); if (ui.theme) document.documentElement.dataset.theme = ui.theme; } catch (e) {}
+  let text = null;
+  if (location.protocol.startsWith('http')) {
+    try {
+      const r = await fetch('api/board');
+      if (r.ok) { const j = await r.json(); text = j.text; serverVersion = j.version; mode = 'server'; $('#syncText').dataset.file = j.file; setSync('live', 'Live · ' + j.file); connectEvents(); }
+    } catch (e) {}
+    if (!text) { try { const r = await fetch('game-design.gdm'); if (r.ok) text = await r.text(); } catch (e) {} }
+  }
+  if (!text) { try { text = localStorage.getItem(LS_TEXT); } catch (e) {} }
+  if (mode !== 'server') setSync('', 'Local copy · use Save to keep changes');
+  await loadInventory();
+  if (text) { const p = GDM.parse(text); doc = p.doc; if (p.errors.length) toast(`File has ${p.errors.length} error(s); see the Markup tab`); }
+  const h = decodeURIComponent(location.hash.slice(1));
+  if (h) view = h.replace(/^view=/, '');
+  validateSel();
+  renderChrome();
+  refreshView();
+}
+
+/* ---------- Chrome: title, tabs, left panel, inspector ---------- */
+function renderChrome() {
+  $('#boardTitle').textContent = doc.title;
+  document.title = (doc.title || 'Design') + ' · Design Board';
+  $('#bUndo').disabled = !undoStack.length; $('#bRedo').disabled = !redoStack.length;
+  $('#bOpen').hidden = mode === 'server';
+  $('#bSave').textContent = mode === 'server' ? 'Saved live' : 'Save';
+  $('#bSave').classList.toggle('primary', mode !== 'server');
+  renderTabs(); renderLeft(); renderInspector();
+  $('#emptyState').hidden = !!(doc.cards.length || doc.areas.length) || ['markup', 'roadmap', 'assets'].includes(viewKind());
+  if (!$('#emptyState').hidden) renderEmpty();
+}
+function renderTabs() {
+  const k = viewKind(), a = viewArg();
+  const tab = (v, label, extra = '', style = '') => `<button class="tab ${view === v ? 'on' : ''}" data-view="${esc(v)}" ${style}>${extra}${label}</button>`;
+  let h = tab('overview', 'Overview', ICONS.overview) + tab('mindmap', 'Mind map', ICONS.mindmap) + tab('all', 'Everything', ICONS.all);
+  h += '<span class="tab-sep"></span>';
+  h += doc.areas.map(ar => tab('area:' + ar.id, esc(ar.name) + ` <b>${doc.cards.filter(c => c.area === ar.id).length}</b>`, '<i></i>', `style="--ac:${esc(ar.color)}"`)).join('');
+  if (k === 'loop' && loop(a)) h += '<span class="tab-sep"></span>' + tab(view, esc(loop(a).name), `<span style="color:${esc(loop(a).color)};display:inline-flex">${LOOP_SVG.replace('<svg', '<svg width="15" height="15"')}</span>`, `style="--ac:${esc(loop(a).color)}"`);
+  if (k === 'card' && card(a)) h += '<span class="tab-sep"></span>' + tab(view, 'Around: ' + esc(card(a).title), '', `style="--ac:var(--accent)"`);
+  const au = audit(), nProb = au ? doc.assets.filter(a => assetProblems(a, au).length).length + GDM.suggestAssets(doc, inv).length : 0;
+  h += '<span class="tab-sep"></span>' + tab('assets', `Assets <b>${doc.assets.length}</b>${nProb ? `<span class="pdot" title="${nProb} need attention"></span>` : ''}`, ICONS.assets) + tab('roadmap', 'Roadmap', ICONS.roadmap) + tab('markup', 'Markup', ICONS.markup);
+  const el = $('#tabs'); const sl = el.scrollLeft; el.innerHTML = h; el.scrollLeft = sl;
+  el.querySelector('.tab.on')?.scrollIntoView({ block: 'nearest', inline: 'nearest' });
+}
+function renderLeft() {
+  const sc = {}; doc.cards.forEach(c => sc[c.status] = (sc[c.status] || 0) + 1);
+  const kc = {}; doc.arrows.forEach(a => kc[a.kind] = (kc[a.kind] || 0) + 1);
+  const left = $('#left');
+  const q = $('#search')?.value || '', focused = document.activeElement?.id === 'search';
+  left.innerHTML = `
+  <div class="searchbox"><input class="search" id="search" placeholder="Find a card…  (Ctrl+K)" value="${esc(q)}" autocomplete="off" aria-label="Find a card"><div class="results" id="results" hidden></div></div>
+  <section><div class="sec-h">Loops <button data-act="newloop">+ New</button></div><div class="list">
+    ${doc.loops.map(l => { const n = doc.arrows.filter(a => a.loops.includes(l.id)).length; return `<button class="row ${view === 'loop:' + l.id ? 'on' : ''}" data-view="loop:${l.id}" style="--lc:${esc(l.color)}" title="${esc(l.desc)}"><span class="loopicon">${LOOP_SVG}</span><span class="nm">${esc(l.name)}</span><span class="ct">${n}</span></button>`; }).join('') || '<div class="hint-small">No loops yet.</div>'}
+  </div><p class="hint-small">Open a loop to see it drawn as a cycle.</p></section>
+  <section><div class="sec-h">Highlight status</div><div class="chips">
+    ${STATUS_IDS.map(s => `<button class="chip ${statusFilter === s ? 'on' : ''}" data-status="${s}" style="--sc:var(--s-${s})"><i></i>${STATUSES[s]}<b>${sc[s] || 0}</b></button>`).join('')}
+  </div></section>
+  <details class="legend" ${localGet('legendOpen') ? 'open' : ''} id="legend"><summary><div class="sec-h">Legend & arrow filter</div></summary>
+    <div class="list" style="margin-bottom:10px">${Object.entries(TYPES).map(([k, t]) => `<div class="row" style="--tc:var(--t-${k})"><span class="sw"></span><span class="nm">${t}</span><span class="ct">${doc.cards.filter(c => c.type === k).length}</span></div>`).join('')}</div>
+    <div class="list">${Object.entries(KINDS).map(([k, t]) => `<button class="row ${hiddenKinds.has(k) ? 'off' : ''}" data-kind="${k}" title="${hiddenKinds.has(k) ? 'Show' : 'Hide'} these arrows"><svg class="kline edge k-${k}" viewBox="0 0 34 10"><path class="line" d="M2 5H26"/><polygon class="arrow" points="33,5 25,1 25,9"/></svg><span class="nm">${t}</span><span class="ct">${hiddenKinds.has(k) ? 'hidden' : (kc[k] || 0)}</span></button>`).join('')}</div>
+    <p class="hint-small">Click an arrow type to hide it everywhere.</p>
+  </details>`;
+  $('#legend').addEventListener('toggle', e => localSet('legendOpen', e.target.open));
+  if (focused) { const s = $('#search'); s.focus(); s.setSelectionRange(q.length, q.length); renderResults(); }
+}
+function localGet(k) { try { return JSON.parse(localStorage.getItem(LS_UI) || '{}')[k]; } catch (e) { return undefined; } }
+function localSet(k, v) { try { const o = JSON.parse(localStorage.getItem(LS_UI) || '{}'); o[k] = v; localStorage.setItem(LS_UI, JSON.stringify(o)); } catch (e) {} }
+
+let resultIdx = 0;
+function searchHits(q) {
+  q = q.trim().toLowerCase(); if (!q) return [];
+  const score = c => { const t = c.title.toLowerCase(); if (t.startsWith(q)) return 0; if (t.includes(q)) return 1; if (c.id.includes(q)) return 2; return 3; };
+  const cs = doc.cards.filter(c => [c.title, c.id, c.desc, c.tag, c.notes, c.ref].some(v => String(v || '').toLowerCase().includes(q))).sort((a, b) => score(a) - score(b)).slice(0, 10);
+  const as = doc.assets.filter(a => [a.title, a.id, a.src, a.desc, a.notes, a.tag].some(v => String(v || '').toLowerCase().includes(q))).sort((a, b) => score(a) - score(b)).slice(0, 8).map(a => ({ ...a, _asset: true }));
+  return [...cs, ...as];
+}
+function renderResults() {
+  const box = $('#results'), hits = searchHits($('#search').value);
+  if (!$('#search').value.trim()) { box.hidden = true; return; }
+  resultIdx = clamp(resultIdx, 0, Math.max(0, hits.length - 1));
+  box.innerHTML = hits.map((c, i) => c._asset
+    ? `<button class="row ${i === resultIdx ? 'kb' : ''}" data-asset-go="${esc(c.id)}">${assetThumb({ ...c, kind: c.kind === 'sound' || c.kind === 'music' ? 'other' : c.kind }, 18)}<span class="nm">${esc(c.title)}</span><span class="ct">${esc(GDM.ASSET_KINDS[c.kind])}</span></button>`
+    : `<button class="row ${i === resultIdx ? 'kb' : ''}" data-goto="${c.id}" style="--tc:var(--t-${c.type})"><span class="sw"></span><span class="nm">${esc(c.title)}</span><span class="ct">${esc(area(c.area)?.name || '')}</span></button>`).join('') || '<div class="hint-small" style="padding:6px 8px">Nothing matches.</div>';
+  box.hidden = false;
+  hydrateThumbs(box);
+}
+
+/* ---------- Inspector ---------- */
+function opt(list, cur) { return list.map(([v, l]) => `<option value="${esc(v)}" ${v === cur ? 'selected' : ''}>${esc(l)}</option>`).join(''); }
+function renderInspector() {
+  const el = $('#inspector');
+  el.classList.toggle('empty', !sel.kind);
+  if (document.activeElement && el.contains(document.activeElement) && document.activeElement.matches('input[data-f], textarea[data-f]')) return; // don't clobber typing
+  if (sel.kind === 'card') return inspectCard(el, card(sel.id));
+  if (sel.kind === 'arrow') return inspectArrow(el, arrowById(sel.id));
+  if (sel.kind === 'area') return inspectArea(el, area(sel.id));
+  if (sel.kind === 'loop') return inspectLoop(el, loop(sel.id));
+  if (sel.kind === 'asset') return inspectAsset(el, asset(sel.id));
+  if (sel.kind === 'agroup') return inspectAGroup(el, agroup(sel.id));
+  if (viewKind() === 'assets') return inspectAssetsOverview(el);
+  if (viewKind() === 'area' && area(viewArg())) return inspectArea(el, area(viewArg()));
+  if (viewKind() === 'loop' && loop(viewArg())) return inspectLoop(el, loop(viewArg()));
+  inspectBoard(el);
+}
+function inspectBoard(el) {
+  const total = doc.cards.length || 1, sc = {};
+  doc.cards.forEach(c => sc[c.status] = (sc[c.status] || 0) + 1);
+  el.innerHTML = `<h2>${esc(doc.title)}</h2><div class="sub">${GDM.descItems(R(doc.desc)).map(esc).join(' · ') || 'Click any card, arrow or area to edit it.'}</div>
+  <div class="stats"><div class="stat"><b>${doc.cards.length}</b><span>cards</span></div><div class="stat"><b>${doc.arrows.length}</b><span>arrows</span></div><div class="stat"><b>${doc.areas.length}</b><span>areas</span></div><div class="stat"><b>${doc.loops.length}</b><span>loops</span></div></div>
+  <div class="lbl">Build progress</div>
+  <div class="bar">${STATUS_IDS.map(s => `<i style="--sc:var(--s-${s});width:${((sc[s] || 0) / total * 100).toFixed(2)}%" title="${STATUSES[s]}: ${sc[s] || 0}"></i>`).join('')}</div>
+  <div class="chips" style="margin-bottom:18px">${STATUS_IDS.filter(s => sc[s]).map(s => `<span class="chip" style="--sc:var(--s-${s});height:24px"><i></i>${STATUSES[s]}<b>${sc[s]}</b></span>`).join('')}</div>
+  <div class="field"><label for="f-btitle">Board title</label><input id="f-btitle" data-f="title" data-obj="board" value="${esc(doc.title)}"></div>
+  ${descEditor("About this board")}
+  ${milestonesHTML()}
+  ${varsHTML()}
+  <div class="lbl" style="margin:6px 0 8px">Getting around</div>
+  <ul class="help">
+    <li><b>Overview</b> shows each area and how many arrows link them. Click an area to open it.</li>
+    <li><b>Area tabs</b> show one area. Cards from other areas appear as small ↗ links.</li>
+    <li><b>Loops</b> (left) draw one loop as a cycle. <b>Mind map</b> shows the whole structure.</li>
+    <li><b>Connect:</b> drag a card's <span style="color:var(--accent)">●</span> onto another card or ↗ link.</li>
+    <li><b>Find:</b> <kbd>Ctrl</kbd>+<kbd>K</kbd> · <b>Next/prev tab:</b> <kbd>]</kbd> <kbd>[</kbd> · <b>New card:</b> <kbd>N</kbd></li>
+    <li><b>Markup</b> tab edits the whole board as text (GDM 2, CSS-style). AI agents edit it through the MCP server.</li>
+  </ul>`;
+  bindFields(el, doc);
+  bindBoardTables(el);
+}
+function milestonesHTML() {
+  const ms = doc.milestones || [];
+  const n = id => doc.cards.filter(c => c.tag === id).length + doc.assets.filter(a => a.tag === id).length;
+  return `<div class="lbl" style="margin:6px 0 8px">Milestones</div>
+  <div class="tbl">${ms.map(m => `<div class="tr ms" data-ms="${esc(m.id)}"><code>${esc(m.id)}</code><input data-ms-name value="${esc(m.name)}" maxlength="${GDM.LIMITS.name}" aria-label="Name of ${esc(m.id)}"><select data-ms-status aria-label="Status of ${esc(m.id)}">${opt(Object.entries(STATUSES), m.status)}</select><span class="n" title="Cards and assets in this milestone">${n(m.id)}</span><button class="x" data-ms-del title="Delete milestone" aria-label="Delete ${esc(m.id)}">×</button></div>`).join('') || '<span class="hint-small" style="margin:0">No milestones yet.</span>'}</div>
+  <button class="btn small" data-ms-add style="margin-bottom:16px">+ Milestone</button>`;
+}
+function varsHTML() {
+  const vs = doc.vars || [];
+  return `<div class="lbl" style="margin:6px 0 4px">Variables</div>
+  <div class="hint-small" style="margin:0 0 8px">Tuning numbers used in texts. Write <span class="var-ref">var(--name)</span> in any title, label or description; change the value here and every text updates.</div>
+  <div class="tbl">${vs.map(v => `<div class="tr" data-var="${esc(v.name)}"><input class="mono" data-var-name value="${esc(v.name)}" aria-label="Variable name" title="Click the name, then copy var(${esc(v.name)})"><input class="mono" data-var-val value="${esc(v.value)}" aria-label="Value of ${esc(v.name)}" placeholder="500 coins, 30s, 15%"><span class="n" title="Texts that use it">${GDM.varUses(doc, v.name)}×</span><button class="x" data-var-del title="Delete (its value is written into the texts that used it)" aria-label="Delete ${esc(v.name)}">×</button></div>`).join('') || ''}</div>
+  <div class="tbl"><div class="tr"><input class="mono" data-var-new-name placeholder="--new-name" aria-label="New variable name"><input class="mono" data-var-new-val placeholder="500 coins" aria-label="New variable value"><span></span><button class="btn small" data-var-add>Add</button></div></div>
+  <div class="fmsg" data-var-msg style="margin:-4px 2px 14px"></div>`;
+}
+function bindBoardTables(el) {
+  $$('[data-ms]', el).forEach(row => {
+    const id = row.dataset.ms;
+    const nm = $('[data-ms-name]', row);
+    nm.onchange = () => mutate(() => GDM.ops.updateMilestone(doc, id, { name: nm.value }));
+    $('[data-ms-status]', row).onchange = e => mutate(() => GDM.ops.updateMilestone(doc, id, { status: e.target.value }));
+    $('[data-ms-del]', row).onclick = () => {
+      const n = doc.cards.filter(c => c.tag === id).length + doc.assets.filter(a => a.tag === id).length;
+      if (n && !confirm(`Delete milestone ${id}? ${n} card(s)/asset(s) will lose it.`)) return;
+      mutate(() => GDM.ops.deleteMilestone(doc, id));
+    };
+  });
+  const msAdd = $('[data-ms-add]', el); if (msAdd) msAdd.onclick = () => milestoneForm(msAdd);
+  const vmsg = $('[data-var-msg]', el);
+  const say = (t, err) => { if (vmsg) { vmsg.className = 'fmsg' + (err ? ' err' : ''); vmsg.textContent = t; } };
+  $$('[data-var]', el).forEach(row => {
+    const name = row.dataset.var, val = $('[data-var-val]', row), nm = $('[data-var-name]', row);
+    val.oninput = () => { try { GDM.normalizeVarValue(val.value); val.classList.remove('bad'); say(''); } catch (e) { val.classList.add('bad'); say(e.message, true); } };
+    val.onchange = () => { if (!val.classList.contains('bad')) mutate(() => GDM.ops.setVar(doc, name, val.value)); else { val.value = doc.vars.find(v => v.name === name).value; val.classList.remove('bad'); say(''); } };
+    nm.onfocus = () => { try { navigator.clipboard.writeText(`var(${name})`); say(`Copied var(${name}) — paste it into any text.`); } catch (e) {} };
+    nm.onchange = () => { if (nm.value === name) return; if (!mutate(() => GDM.ops.renameVar(doc, name, nm.value.trim()))) nm.value = name; };
+    $('[data-var-del]', row).onclick = () => { const u = GDM.varUses(doc, name); if (u && !confirm(`Delete ${name}? Its value is written into the ${u} text(s) that use it.`)) return; mutate(() => GDM.ops.deleteVar(doc, name)); };
+  });
+  const nn = $('[data-var-new-name]', el), nv = $('[data-var-new-val]', el), add = $('[data-var-add]', el);
+  if (!add) return;
+  const check = () => {
+    let e = '';
+    const n = nn.value.trim() && (nn.value.trim().startsWith('--') ? nn.value.trim() : '--' + nn.value.trim());
+    if (n && !GDM.VAR_NAME_RE.test(n)) e = 'Names are lowercase with dashes, e.g. --coffee-price';
+    else if (n && doc.vars.some(v => v.name === n)) e = `${n} already exists`;
+    else if (nv.value.trim()) try { GDM.normalizeVarValue(nv.value); } catch (x) { e = x.message; }
+    nn.classList.toggle('bad', /Names|exists/.test(e)); nv.classList.toggle('bad', !!e && !/Names|exists/.test(e));
+    say(e, !!e); add.disabled = !n || !nv.value.trim() || !!e;
+  };
+  nn.oninput = nv.oninput = check; check();
+  const go = () => { if (add.disabled) return; const n = nn.value.trim(); if (mutate(() => GDM.ops.setVar(doc, n, nv.value))) toast(`Added ${n.startsWith('--') ? n : '--' + n}`); };
+  add.onclick = go; nv.onkeydown = nn.onkeydown = e => { if (e.key === 'Enter') go(); };
+}
+function inspectCard(el, c) {
+  if (!c) return inspectBoard(el);
+  const out = doc.arrows.filter(a => a.from === c.id), inc = doc.arrows.filter(a => a.to === c.id);
+  const lp = GDM.loopsOf(doc, c.id).map(loop).filter(Boolean);
+  const cl = (a, other) => `<button data-sel-arrow="${esc(arrowId(a))}"><span class="sw" style="--tc:var(--k-${a.kind})"></span><span class="nm">${esc(card(other)?.title || other)}</span><span class="kl">${esc(R(a.label) || KINDS[a.kind])}</span></button>`;
+  el.innerHTML = `<h2>Card</h2><div class="sub"><code>${esc(c.id)}</code> · ${esc(TYPES[c.type])}</div>
+  <div class="field"><label for="f-title">Title</label><input id="f-title" class="big" data-f="title" value="${esc(c.title)}"></div>
+  <div class="two">
+    <div class="field"><label for="f-type">Type</label><select id="f-type" data-fs="type">${opt(Object.entries(TYPES), c.type)}</select></div>
+    <div class="field"><label for="f-status">Status</label><select id="f-status" data-fs="status">${opt(Object.entries(STATUSES), c.status)}</select></div>
+  </div>
+  <div class="two">
+    <div class="field"><label for="f-area">Area</label><select id="f-area" data-fs="area">${opt(doc.areas.map(a => [a.id, a.name]), c.area)}</select></div>
+    <div class="field"><label for="f-tag">Milestone</label>${msSelect('f-tag', c.tag)}</div>
+  </div>
+  ${descEditor("What it does")}
+  <div class="field"><label for="f-notes">Dev notes & tasks</label><textarea id="f-notes" data-f="notes" rows="3" placeholder="Balancing ideas, TODOs, open questions…">${esc(c.notes)}</textarea></div>
+  <div class="field"><label for="f-ref">Code reference</label><input id="f-ref" data-f="ref" value="${esc(c.ref)}" placeholder="src/…/file.ts, ClassName.method" list="reflist" style="font-family:var(--f-mono);font-size:12px"></div>
+  <datalist id="reflist">${(inv?.code || []).map(f => `<option value="${esc(f)}">`).join('')}</datalist>
+  ${lp.length ? `<div class="lbl" style="margin-bottom:6px">Part of</div><div class="looptags">${lp.map(l => `<button class="looptag" data-view="loop:${l.id}" style="--lc:${esc(l.color)}">${LOOP_SVG}${esc(l.name)}</button>`).join('')}</div>` : ''}
+  ${cardAssetsHTML(c)}
+  <div class="lbl" style="margin-bottom:6px">Leads to (${out.length})</div><div class="conn">${out.map(a => cl(a, a.to)).join('') || '<span class="empty">Nothing yet. Drag the ● handle to connect.</span>'}</div>
+  <div class="lbl" style="margin-bottom:6px">Comes from (${inc.length})</div><div class="conn">${inc.map(a => cl(a, a.from)).join('') || '<span class="empty">Nothing points here.</span>'}</div>
+  <div class="actions"><button class="btn small" data-view="card:${c.id}">Show neighbours</button><button class="btn small" data-view="area:${c.area}">Open its area</button><button class="btn small danger" data-act="delete">Delete</button></div>`;
+  bindFields(el, c);
+  bindAssetLinks(el, c.id);
+  hydrateThumbs(el);
+}
+function inspectArrow(el, a) {
+  if (!a) return inspectBoard(el);
+  el.innerHTML = `<h2>Arrow</h2><div class="sub">${esc(card(a.from)?.title)} → ${esc(card(a.to)?.title)}</div>
+  <div class="field"><label for="f-label">Label</label><input id="f-label" class="big" data-f="label" value="${esc(a.label)}" placeholder="e.g. costs 500 coins"></div>
+  <div class="field"><label for="f-kind">Meaning</label><select id="f-kind" data-fs="kind">${opt(Object.entries(KINDS), a.kind)}</select></div>
+  <div class="lbl" style="margin-bottom:6px">Part of loop</div>
+  <div class="checks" style="margin-bottom:14px">${doc.loops.map(l => `<label><input type="checkbox" data-loopck="${l.id}" ${a.loops.includes(l.id) ? 'checked' : ''}><span class="loopicon" style="--lc:${esc(l.color)};width:16px;height:16px">${LOOP_SVG}</span>${esc(l.name)}</label>`).join('') || '<span class="hint-small">No loops yet.</span>'}</div>
+  <div class="lbl" style="margin-bottom:6px">Ends</div>
+  <div class="conn"><button data-goto="${a.from}"><span class="kl">from</span><span class="nm">${esc(card(a.from)?.title)}</span></button><button data-goto="${a.to}"><span class="kl">to</span><span class="nm">${esc(card(a.to)?.title)}</span></button></div>
+  <div class="actions"><button class="btn small" data-act="reverse">Reverse</button><button class="btn small danger" data-act="delete">Delete arrow</button></div>`;
+  bindFields(el, a);
+  $$('[data-loopck]', el).forEach(ck => ck.onchange = () => mutate(() => { const id = ck.dataset.loopck; a.loops = ck.checked ? [...new Set([...a.loops, id])] : a.loops.filter(x => x !== id); }));
+}
+function inspectArea(el, ar) {
+  if (!ar) return inspectBoard(el);
+  const cs = doc.cards.filter(c => c.area === ar.id), sc = {};
+  cs.forEach(c => sc[c.status] = (sc[c.status] || 0) + 1);
+  el.innerHTML = `<h2>Area</h2><div class="sub"><code>${esc(ar.id)}</code> · ${cs.length} card${cs.length === 1 ? '' : 's'}</div>
+  <div class="field"><label for="f-aname">Name</label><input id="f-aname" class="big" data-f="name" value="${esc(ar.name)}"></div>
+  ${descEditor("Description")}
+  <div class="lbl" style="margin-bottom:6px">Color</div><div class="colors" style="margin-bottom:14px">${AREA_COLORS.map(c => `<button data-color="${c}" class="${c === ar.color ? 'on' : ''}" style="--c:${c}" aria-label="Color ${c}"></button>`).join('')}</div>
+  <div class="bar">${STATUS_IDS.map(s => `<i style="--sc:var(--s-${s});width:${((sc[s] || 0) / (cs.length || 1) * 100).toFixed(2)}%"></i>`).join('')}</div>
+  <div class="lbl" style="margin:10px 0 6px">Cards</div>
+  <div class="conn">${cs.map(c => `<button data-goto="${c.id}"><span class="sw" style="--tc:var(--t-${c.type})"></span><span class="nm">${esc(c.title)}</span><span class="kl">${STATUSES[c.status]}</span></button>`).join('') || '<span class="empty">Empty area.</span>'}</div>
+  <div class="actions"><button class="btn small" data-act="addcard-here" data-area="${ar.id}">+ Card here</button>${viewKind() !== 'area' ? `<button class="btn small" data-view="area:${ar.id}">Open area</button>` : ''}<button class="btn small" data-act="area-left">Move tab left</button><button class="btn small danger" data-act="delete-area" data-area="${ar.id}">Delete area</button></div>`;
+  bindFields(el, ar);
+  $$('[data-color]', el).forEach(b => b.onclick = () => mutate(() => ar.color = b.dataset.color, { relayout: true }));
+}
+function inspectLoop(el, l) {
+  if (!l) return inspectBoard(el);
+  const es = doc.arrows.filter(a => a.loops.includes(l.id));
+  el.innerHTML = `<h2>Loop</h2><div class="sub"><code>${esc(l.id)}</code> · ${es.length} arrow${es.length === 1 ? '' : 's'}</div>
+  <div class="field"><label for="f-lname">Name</label><input id="f-lname" class="big" data-f="name" value="${esc(l.name)}"></div>
+  ${descEditor("How the loop works")}
+  <div class="lbl" style="margin-bottom:6px">Color</div><div class="colors" style="margin-bottom:14px">${LOOP_COLORS.map(c => `<button data-color="${c}" class="${c === l.color ? 'on' : ''}" style="--c:${c}" aria-label="Color ${c}"></button>`).join('')}</div>
+  <div class="lbl" style="margin-bottom:6px">Steps</div>
+  <div class="conn">${es.map(a => `<button data-sel-arrow="${esc(arrowId(a))}"><span class="nm">${esc(card(a.from)?.title)} → ${esc(card(a.to)?.title)}</span><span class="kl">${esc(R(a.label))}</span></button>`).join('') || '<span class="empty">Select an arrow and tick this loop to add a step.</span>'}</div>
+  <div class="actions">${view !== 'loop:' + l.id ? `<button class="btn small" data-view="loop:${l.id}">Show as cycle</button>` : ''}<button class="btn small danger" data-act="delete-loop" data-loop="${l.id}">Delete loop</button></div>`;
+  bindFields(el, l);
+  $$('[data-color]', el).forEach(b => b.onclick = () => mutate(() => l.color = b.dataset.color));
+}
+const TEXT_F = new Set(['title', 'name', 'label', 'desc', 'notes']);
+/** Normalizes and checks one field value against the GDM format rules: { v, e (error), warn }. */
+function checkField(f, raw) {
+  const v = GDM.normalizeField(f, raw);
+  let e = GDM.fieldError(f, v), warn = '';
+  if (!e && TEXT_F.has(f)) {
+    if (/var\((?!--[a-z][a-z0-9-]*\))/.test(v)) e = 'Write variables as var(--name), lowercase with dashes';
+    else { const unk = [...v.matchAll(/var\((--[a-z][a-z0-9-]*)\)/g)].map(m => m[1]).find(n => !(doc.vars || []).some(x => x.name === n)); if (unk) e = `Unknown variable ${unk}. Add it under Variables (board panel) first`; }
+  }
+  if (!e && f === 'ref' && v && inv?.code) { const miss = v.split(/,\s*/).find(x => x.includes('/') && !inv.code.includes(x)); if (miss) warn = `${miss} does not exist in the project`; }
+  return { v, e, warn };
+}
+function bindFields(el, obj) {
+  $$('[data-f]', el).forEach(inp => {
+    const f = inp.dataset.f, lim = GDM.LIMITS[f];
+    if (lim) inp.maxLength = lim;
+    let msg = inp.nextElementSibling;
+    if (!msg || !msg.classList.contains('fmsg')) { msg = document.createElement('div'); msg.className = 'fmsg'; inp.insertAdjacentElement('afterend', msg); }
+    const show = () => {
+      const r = checkField(f, inp.value);
+      inp.classList.toggle('bad', !!r.e);
+      let text = r.e || r.warn, cls = r.e ? 'err' : r.warn ? 'warn' : '';
+      if (!text && TEXT_F.has(f) && /var\(--/.test(inp.value)) { text = '= ' + R(r.v); cls = 'prev'; }
+      if (!text && lim && inp.value.length > lim * 0.8) text = `${inp.value.length} / ${lim} characters`;
+      msg.className = 'fmsg ' + cls; msg.textContent = text || '';
+      return r;
+    };
+    show();
+    let pending = null, t = null;
+    inp.addEventListener('focus', () => { pending = snap(); });
+    inp.addEventListener('input', () => {
+      const r = show();
+      if (r.e) return;                       // invalid values are never written to the board
+      if (pending) { pushUndo(pending); pending = null; }
+      obj[f] = r.v;
+      scheduleSave();
+      clearTimeout(t); t = setTimeout(() => { renderTabs(); refreshView(false); }, 450);
+    });
+    inp.addEventListener('blur', () => {
+      const r = checkField(f, inp.value);
+      if (r.e) toast(`Not saved: ${r.e}`);
+      inp.value = obj[f] ?? '';              // show the stored (normalized) value
+      show(); renderChrome();
+    });
+  });
+  bindDesc(el, obj);
+  $$('[data-fs]', el).forEach(s => s.onchange = () => {
+    if (s.value === '__new') { s.value = obj[s.dataset.fs] || ''; return milestoneForm(s.closest('.two') || s, id => { obj[s.dataset.fs] = id; }); }
+    mutate(() => { obj[s.dataset.fs] = s.value; });
+  });
+}
+function descEditor(label) {
+  return `<div class="field"><label>${esc(label)}</label><div class="dlist" data-desc></div><div class="fmsg"></div><span class="hint-small" style="margin:0">One feature per point. <kbd>Enter</kbd> adds a point, <kbd>Backspace</kbd> on an empty one removes it.</span></div>`;
+}
+/** Desc list editor: one input per point. Invalid lists are never saved. */
+function bindDesc(el, obj) {
+  $$('[data-desc]', el).forEach(box => {
+    let items = GDM.descItems(obj.desc), pending = null, t = null;
+    const msg = box.nextElementSibling, L = GDM.LIMITS;
+    const draw = focus => {
+      box.innerHTML = items.map((x, i) => `<div class="drow"><span class="dot">•</span><input data-i="${i}" value="${esc(x)}" maxlength="${L.desc}" aria-label="Point ${i + 1}"><button class="x" data-rm="${i}" tabindex="-1" title="Remove this point" aria-label="Remove point ${i + 1}">×</button></div>`).join('')
+        + (items.length < L.descItems ? `<div class="drow add"><span class="dot">+</span><input data-new placeholder="${items.length ? 'Add another point…' : 'Add a point (one feature)…'}" maxlength="${L.desc}" aria-label="Add a point"></div>` : '');
+      if (focus !== undefined) { const f = focus === 'new' ? $('[data-new]', box) : $(`[data-i="${focus}"]`, box); if (f) { f.focus(); f.setSelectionRange(f.value.length, f.value.length); } }
+    };
+    const check = () => {
+      const joined = items.map(x => x.replace(/\s+/g, ' ').trim()).filter(Boolean).join('\n');
+      const r = checkField('desc', joined);
+      const prev = !r.e && /var\(--/.test(joined) ? '= ' + GDM.descItems(R(joined)).join(' · ') : '';
+      msg.className = 'fmsg' + (r.e ? ' err' : prev ? ' prev' : ''); msg.textContent = r.e || prev;
+      return r;
+    };
+    const commit = () => {
+      const r = check();
+      if (r.e) return false;
+      if (r.v === (obj.desc || '')) return true;
+      if (pending) { pushUndo(pending); pending = null; }
+      obj.desc = r.v; scheduleSave();
+      clearTimeout(t); t = setTimeout(() => { renderTabs(); refreshView(false); }, 450);
+      return true;
+    };
+    box.addEventListener('focusin', () => { if (!pending) pending = snap(); });
+    box.addEventListener('input', e => { const i = e.target.dataset.i; if (i !== undefined) { items[+i] = e.target.value; e.target.classList.toggle('bad', !commit()); } else check(); });
+    box.addEventListener('keydown', e => {
+      const inp = e.target; if (inp.tagName !== 'INPUT') return;
+      if (e.key === 'Enter') {
+        e.preventDefault();
+        if (inp.dataset.new !== undefined) {
+          const parts = inp.value.split(/(?<=[.!?])\s+(?=[A-Z0-9])/).map(x => x.trim().replace(/\.$/, '')).filter(Boolean);   // pasted sentences become separate points
+          if (!parts.length) return;
+          items.push(...parts);
+          if (!commit()) { items.splice(items.length - parts.length); inp.classList.add('bad'); return; }
+          draw('new');
+        } else { const i = +inp.dataset.i; items.splice(i + 1, 0, ''); draw(i + 1); }
+      } else if (e.key === 'Backspace' && inp.value === '' && inp.dataset.i !== undefined) {
+        e.preventDefault(); const i = +inp.dataset.i; items.splice(i, 1); commit(); draw(i > 0 ? i - 1 : items.length ? 0 : 'new');
+      } else if (e.key === 'ArrowUp' && e.altKey && inp.dataset.i > 0) {
+        e.preventDefault(); const i = +inp.dataset.i; [items[i - 1], items[i]] = [items[i], items[i - 1]]; commit(); draw(i - 1);
+      } else if (e.key === 'ArrowDown' && e.altKey && inp.dataset.i !== undefined && +inp.dataset.i < items.length - 1) {
+        e.preventDefault(); const i = +inp.dataset.i; [items[i + 1], items[i]] = [items[i], items[i + 1]]; commit(); draw(i + 1);
+      }
+    });
+    box.addEventListener('click', e => { const b = e.target.closest('[data-rm]'); if (!b) return; items.splice(+b.dataset.rm, 1); commit(); draw(); });
+    box.addEventListener('focusout', e => { if (box.contains(e.relatedTarget)) return; items = GDM.descItems(obj.desc); draw(); check(); });
+    draw(); check();
+  });
+}
+function msSelect(id, cur) {
+  const ms = doc.milestones || [];
+  const unknown = cur && !ms.some(m => m.id === cur) ? `<option value="${esc(cur)}" selected>${esc(cur)} (not declared)</option>` : '';
+  return `<select id="${id}" data-fs="tag"><option value="">None</option>${unknown}${ms.map(m => `<option value="${esc(m.id)}" ${m.id === cur ? 'selected' : ''}>${esc(m.id)} · ${esc(m.name)}</option>`).join('')}<option value="__new">+ New milestone…</option></select>`;
+}
+/** Inline "new milestone" form after `anchor`; onAdd(id) runs inside the same undo step. */
+function milestoneForm(anchor, onAdd) {
+  document.querySelector('.miniform')?.remove();
+  const f = document.createElement('div');
+  f.className = 'miniform';
+  f.innerHTML = `<b>New milestone</b><div class="two"><input data-n="id" placeholder="id, e.g. v0.5" maxlength="20" aria-label="Milestone id" style="font-family:var(--f-mono)"><input data-n="name" placeholder="Name, e.g. Winter update" maxlength="${GDM.LIMITS.name}" aria-label="Milestone name"></div>
+    <div class="fmsg"></div><div class="actions"><button class="btn small primary" data-n="add">Add</button><button class="btn small" data-n="cancel">Cancel</button></div>`;
+  anchor.insertAdjacentElement('afterend', f);
+  const idI = f.querySelector('[data-n=id]'), nmI = f.querySelector('[data-n=name]'), msg = f.querySelector('.fmsg'), add = f.querySelector('[data-n=add]');
+  const check = () => {
+    const id = idI.value.trim(), nm = GDM.normalizeField('name', nmI.value);
+    let e = !id ? '' : !GDM.MILESTONE_RE.test(id) ? 'Id: lowercase letters, digits, dots or dashes, e.g. v0.5 or beta-2' : doc.milestones.some(m => m.id === id) ? `"${id}" already exists` : '';
+    if (!e && nmI.value) e = GDM.fieldError('name', nm) || '';
+    idI.classList.toggle('bad', !!e && e.startsWith('Id') || e.includes('exists'));
+    msg.className = 'fmsg' + (e ? ' err' : ''); msg.textContent = e;
+    add.disabled = !id || !!e;
+  };
+  idI.oninput = nmI.oninput = check; check();
+  const go = () => { if (add.disabled) return; const id = idI.value.trim(); if (mutate(() => { GDM.ops.addMilestone(doc, { id, name: nmI.value || id }); onAdd && onAdd(id); })) toast(`Milestone ${id} added`); };
+  add.onclick = go;
+  f.onkeydown = e => { if (e.key === 'Enter') go(); if (e.key === 'Escape') { e.stopPropagation(); f.remove(); } };
+  f.querySelector('[data-n=cancel]').onclick = () => f.remove();
+  idI.focus();
+}
+/** File + frame pickers for an asset (free text only when the project folder can't be read). */
+function srcPicker(a, srcOpts) {
+  const { path, frames } = GDM.splitSrc(a.src);
+  if (!inv?.files) return `<div class="field"><label for="f-asrc">File</label><input id="f-asrc" data-f="src" value="${esc(a.src)}" placeholder="${esc(((inv?.adapter?.assetDirs || ['assets'])[0]) + '/…')}" list="srclist" style="font-family:var(--f-mono);font-size:12px"></div>
+    <datalist id="srclist">${srcOpts.map(p => `<option value="${esc(p)}">`).join('')}</datalist>`;
+  const byDir = new Map();
+  for (const f of inv.files) {
+    if (/\.json$/.test(f.path) && Object.values(inv.atlases || {}).some(at => at.manifest === f.path)) continue;
+    const d = f.path.slice(0, f.path.lastIndexOf('/'));
+    if (!byDir.has(d)) byDir.set(d, []);
+    byDir.get(d).push(f.path);
+  }
+  const missing = path && !inv.files.some(f => f.path === path) ? `<option value="${esc(path)}" selected>${esc(path)} (missing)</option>` : '';
+  const fileSel = `<select id="f-asrc" data-src="file"><option value="">Not made yet</option>${missing}${[...byDir].map(([d, list]) => `<optgroup label="${esc(d)}/">${list.map(p => `<option value="${esc(p)}" ${p === path ? 'selected' : ''}>${esc(p.slice(d.length + 1))}${inv.atlases?.[p] ? ' (atlas)' : ''}</option>`).join('')}</optgroup>`).join('')}</select>`;
+  let frameSel = '';
+  const at = inv.atlases?.[path];
+  if (at) {
+    const names = Object.keys(at.frames), pre = {};
+    names.forEach(n => { const k = n.replace(/_[^_]*$/, ''); if (k !== n) pre[k] = (pre[k] || 0) + 1; });
+    const groups = Object.entries(pre).filter(([, c]) => c > 1).map(([k]) => k + '_*');
+    const cur = frames || '*';
+    const known = cur === '*' || groups.includes(cur) || names.includes(cur);
+    frameSel = `<div class="field"><label for="f-aframes">Frames</label><select id="f-aframes" data-src="frames">
+      <option value="*" ${cur === '*' ? 'selected' : ''}>All ${names.length} frames</option>
+      ${known ? '' : `<option value="${esc(cur)}" selected>${esc(cur)}</option>`}
+      ${groups.length ? `<optgroup label="Animations / sets">${groups.map(g => `<option value="${esc(g)}" ${g === cur ? 'selected' : ''}>${esc(g)} (${GDM.matchFrames(g, names).length})</option>`).join('')}</optgroup>` : ''}
+      <optgroup label="Single frame">${names.map(n => `<option value="${esc(n)}" ${n === cur ? 'selected' : ''}>${esc(n)}</option>`).join('')}</optgroup></select></div>`;
+  }
+  return `<div class="${at ? 'two' : ''}"><div class="field"><label for="f-asrc">File</label>${fileSel}</div>${frameSel}</div>`;
+}
+function bindSrcPicker(el, a) {
+  $$('[data-src]', el).forEach(s => s.onchange = () => {
+    const file = $('[data-src=file]', el).value, fr = $('[data-src=frames]', el);
+    const src = file ? file + (inv.atlases?.[file] ? '#' + (s.dataset.src === 'frames' && fr ? fr.value : '*') : '') : '';
+    mutate(() => { const e = GDM.fieldError('src', src); if (e) throw new Error(e); a.src = src === file + '#*' && !inv.atlases?.[file] ? file : src; });
+  });
+}
+function allTags() { return (doc.milestones || []).map(m => m.id); }
+
+/* ---------- Views ---------- */
+function setView(v, { keepSel = false } = {}) {
+  if (v === view) { fit(); return; }
+  view = v;
+  if (!keepSel) sel = { kind: null, id: null };
+  try { history.replaceState(null, '', '#' + encodeURIComponent(v)); } catch (e) {}
+  renderChrome();
+  refreshView(true);
+}
+function refreshView(refit = true) {
+  const k = viewKind();
+  const page = $('#page'), vp = $('#viewport');
+  if (k === 'roadmap' || k === 'markup' || k === 'assets') {
+    vp.hidden = true; page.hidden = false;
+    k === 'roadmap' ? renderRoadmap() : k === 'assets' ? renderAssetsPage() : renderMarkup();
+    return;
+  }
+  page.hidden = true; vp.hidden = false;
+  runLayout(refit);
+}
+
+/* Card / node HTML */
+function cardHTML(c, { showArea = false, big = false } = {}) {
+  const lp = GDM.loopsOf(doc, c.id).map(loop).filter(Boolean);
+  const foot = [
+    showArea ? `<span class="c-area" style="--ac:${esc(areaColor(c.area))}"><i></i>${esc(area(c.area)?.name || '')}</span>` : '',
+    c.tag ? `<span class="c-tag">${esc(c.tag)}</span>` : '',
+    lp.length ? `<span class="c-loops">${lp.map(l => `<i style="--lc:${esc(l.color)}" title="${esc(l.name)}"></i>`).join('')}</span>` : '',
+  ].join('');
+  return `<div class="card type-${c.type} st-${c.status} ${big ? 'big' : ''} ${sel.kind === 'card' && sel.id === c.id ? 'sel' : ''}" data-card="${esc(c.id)}" style="--tc:var(--t-${c.type});--sc:var(--s-${c.status})">
+<div class="c-top"><span class="c-type">${esc(TYPES[c.type])}</span><span class="c-status"><i></i>${STATUSES[c.status]}</span></div>
+<div class="c-title">${esc(R(c.title))}</div>${descHTML(c.desc, big ? 5 : 3, 'c-desc')}${foot.trim() ? `<div class="c-foot">${foot}</div>` : ''}${cardAssetStrip(c)}
+<div class="port" title="Drag onto another card to connect"></div></div>`;
+}
+function portalHTML(c) {
+  return `<div class="portal" data-portal="${esc(c.id)}" style="--ac:${esc(areaColor(c.area))}" title="${esc(c.title)} · in ${esc(area(c.area)?.name || '')} — click to go there">${JUMP_SVG}<i></i><span>${esc(c.title)}</span><small>${esc(area(c.area)?.name || '')}</small></div>`;
+}
+function areaNodeHTML(ar) {
+  const cs = doc.cards.filter(c => c.area === ar.id), sc = {};
+  cs.forEach(c => sc[c.status] = (sc[c.status] || 0) + 1);
+  const lp = new Set(); doc.arrows.forEach(a => { if (cs.some(c => c.id === a.from || c.id === a.to)) a.loops.forEach(l => lp.add(l)); });
+  return `<div class="areanode" data-areanode="${esc(ar.id)}" style="--ac:${esc(ar.color)}"><h3><i></i>${esc(ar.name)}</h3>${ar.desc ? `<p>${GDM.descItems(R(ar.desc)).map(esc).join(' · ')}</p>` : ''}
+<div class="a-meta"><span>${cs.length} card${cs.length === 1 ? '' : 's'}</span><span class="c-loops">${[...lp].map(loop).filter(Boolean).map(l => `<i style="--lc:${esc(l.color)}" title="${esc(l.name)}"></i>`).join('')}</span></div>
+<div class="minibar">${STATUS_IDS.map(s => `<i style="--sc:var(--s-${s});width:${((sc[s] || 0) / (cs.length || 1) * 100).toFixed(2)}%"></i>`).join('')}</div></div>`;
+}
+function measure(html) {
+  const m = $('#measure'); m.innerHTML = html;
+  const out = {};
+  for (const el of m.children) out[el.dataset.key] = { w: el.offsetWidth, h: el.offsetHeight };
+  m.innerHTML = '';
+  return out;
+}
+const withKey = (html, key) => html.replace(/^<div /, `<div data-key="${esc(key)}" `);
+let labelCtx;
+function labelSize(text) { labelCtx ||= document.createElement('canvas').getContext('2d'); labelCtx.font = '500 11px Inter, system-ui, sans-serif'; return { width: Math.ceil(labelCtx.measureText(text).width) + 14, height: 18 }; }
+const visibleArrows = () => doc.arrows.filter(a => !hiddenKinds.has(a.kind) && card(a.from) && card(a.to));
+
+/* Build the graph for the current view */
+function buildGraph() {
+  const k = viewKind(), arg = viewArg();
+  const g = { nodes: [], edges: [], frames: [], extras: [], kind: k };
+  if (k === 'overview') {
+    doc.areas.forEach(ar => g.nodes.push({ id: 'A:' + ar.id, html: areaNodeHTML(ar) }));
+    // one line per pair of areas, whichever way the arrows run; double-headed when they run both ways
+    const agg = new Map();
+    for (const a of visibleArrows()) {
+      const fa = card(a.from).area, ta = card(a.to).area;
+      if (fa === ta) continue;
+      const rev = agg.get(ta + '>' + fa);
+      if (rev) { rev.n++; rev.both = true; continue; }
+      const key = fa + '>' + ta, e = agg.get(key) || { fa, ta, n: 0, both: false };
+      e.n++; agg.set(key, e);
+    }
+    for (const [key, x] of agg) g.edges.push({ id: 'agg:' + key, from: 'A:' + x.fa, to: 'A:' + x.ta, kind: 'agg', both: x.both, label: `${x.n}`, loops: [], width: Math.min(4.5, 1.4 + x.n * 0.4) });
+  } else if (k === 'area' || k === 'card' || k === 'all') {
+    let cards, external = new Map();
+    if (k === 'area') cards = doc.cards.filter(c => c.area === arg);
+    else if (k === 'all') cards = doc.cards.slice();
+    else { const ids = new Set([arg]); visibleArrows().forEach(a => { if (a.from === arg) ids.add(a.to); if (a.to === arg) ids.add(a.from); }); cards = doc.cards.filter(c => ids.has(c.id)); }
+    const inView = new Set(cards.map(c => c.id));
+    cards.forEach(c => g.nodes.push({ id: c.id, html: cardHTML(c, { showArea: k !== 'area', big: k === 'card' && c.id === arg }), parent: k === 'all' ? 'F:' + c.area : null }));
+    for (const a of visibleArrows()) {
+      let from = a.from, to = a.to;
+      if (k === 'card' && a.from !== arg && a.to !== arg) { if (!(inView.has(from) && inView.has(to))) continue; }
+      if (k === 'area') {
+        const fi = inView.has(from), ti = inView.has(to);
+        if (!fi && !ti) continue;
+        if (!fi) { external.set(from, true); from = 'P:' + from; }
+        if (!ti) { external.set(to, true); to = 'P:' + to; }
+      } else if (!inView.has(from) || !inView.has(to)) continue;
+      // arrows to/from other areas stay unlabelled here to keep the view calm; hover or click shows them
+      const ext = from.startsWith('P:') || to.startsWith('P:');
+      g.edges.push({ id: arrowId(a), from, to, kind: a.kind, label: ext ? '' : R(a.label), title: R(a.label), loops: a.loops, arrow: a });
+    }
+    for (const id of external.keys()) g.nodes.push({ id: 'P:' + id, html: portalHTML(card(id)) });
+    if (k === 'all') doc.areas.forEach(ar => { if (cards.some(c => c.area === ar.id)) g.frames.push({ id: 'F:' + ar.id, area: ar }); });
+  }
+  return g;
+}
+
+/* ---------- Layout ---------- */
+let elk = null;
+try { elk = new ELK(); } catch (e) { elk = null; }
+async function runLayout(refit) {
+  const token = ++layoutToken;
+  const k = viewKind();
+  $('#crumb').innerHTML = crumbHTML();
+  if (k === 'mindmap') return draw(layoutMindmap(), refit, token);
+  if (k === 'loop') return draw(layoutLoop(viewArg()), refit, token);
+  const g = buildGraph();
+  const sizes = measure(g.nodes.map(n => withKey(n.html, n.id)).join(''));
+  g.nodes.forEach(n => { n.w = sizes[n.id].w; n.h = sizes[n.id].h; });
+  $('#busy').hidden = false;
+  let result;
+  try { result = elk ? await elkLayout(g) : gridLayout(g); }
+  catch (e) { console.error(e); result = gridLayout(g); }
+  $('#busy').hidden = true;
+  if (token !== layoutToken) return;
+  draw(result, refit, token);
+}
+// Lay out left→right on wide screens and top→bottom on tall/narrow ones, so the graph fills the space it has.
+function flowDir() { const r = $('#stage').getBoundingClientRect(); return r.width && r.width < r.height * 0.6 ? 'DOWN' : 'RIGHT'; }
+function elkOptions(k) {
+  const o = {
+    'elk.algorithm': 'layered', 'elk.direction': flowDir(), 'elk.edgeRouting': 'ORTHOGONAL',
+    'elk.spacing.nodeNode': '34', 'elk.layered.spacing.nodeNodeBetweenLayers': '90',
+    'elk.spacing.edgeEdge': '14', 'elk.spacing.edgeNode': '20', 'elk.layered.spacing.edgeNodeBetweenLayers': '24', 'elk.layered.spacing.edgeEdgeBetweenLayers': '12',
+    'elk.spacing.edgeLabel': '4', 'elk.edgeLabels.inline': 'false',
+    'elk.layered.crossingMinimization.strategy': 'LAYER_SWEEP', 'elk.layered.thoroughness': '12',
+    'elk.layered.nodePlacement.strategy': 'NETWORK_SIMPLEX', 'elk.layered.considerModelOrder.strategy': 'NODES_AND_EDGES',
+    'elk.layered.cycleBreaking.strategy': 'MODEL_ORDER', 'elk.layered.mergeEdges': 'false',
+    'elk.padding': '[top=70,left=40,bottom=40,right=40]',
+  };
+  if (k === 'overview') Object.assign(o, { 'elk.layered.spacing.nodeNodeBetweenLayers': '120', 'elk.spacing.nodeNode': '50' });
+  if (k === 'all') Object.assign(o, { 'elk.hierarchyHandling': 'INCLUDE_CHILDREN', 'elk.layered.spacing.nodeNodeBetweenLayers': '70' });
+  return o;
+}
+async function elkLayout(g) {
+  const k = g.kind;
+  const mkNode = n => ({ id: n.id, width: n.w, height: n.h });
+  const root = { id: 'root', layoutOptions: elkOptions(k), children: [], edges: [] };
+  if (k === 'all') {
+    const frames = {};
+    g.frames.forEach(f => { frames[f.id] = { id: f.id, layoutOptions: { 'elk.padding': '[top=48,left=24,bottom=24,right=24]' }, children: [] }; root.children.push(frames[f.id]); });
+    g.nodes.forEach(n => (frames[n.parent] ? frames[n.parent].children : root.children).push(mkNode(n)));
+  } else root.children = g.nodes.map(mkNode);
+  root.edges = g.edges.map(e => ({ id: e.id, sources: [e.from], targets: [e.to], labels: e.label ? [{ id: e.id + ':l', text: e.label, ...labelSize(e.label) }] : [] }));
+  if (k === 'overview') {
+    const nodes = ringLayout(g);
+    const at = Object.fromEntries(nodes.map(n => [n.id, n]));
+    const edges = g.edges.map(e => {
+      const pts = straight(at[e.from], at[e.to]);
+      const mid = { x: (pts[0].x + pts[1].x) / 2, y: (pts[0].y + pts[1].y) / 2 }, ls = labelSize(e.label);
+      return { ...e, pts, labelAt: { x: mid.x - ls.width / 2, y: mid.y - ls.height / 2, w: ls.width, h: ls.height } };
+    });
+    return { nodes, frames: [], edges, extras: [] };
+  }
+  const res = await elk.layout(root);
+  const abs = { root: { x: 0, y: 0 } }, pos = {};
+  const walk = (node, ox, oy) => (node.children || []).forEach(ch => { const x = ox + ch.x, y = oy + ch.y; abs[ch.id] = { x, y }; pos[ch.id] = { x, y, w: ch.width, h: ch.height }; walk(ch, x, y); });
+  walk(res, 0, 0);
+  const byId = Object.fromEntries(g.edges.map(e => [e.id, e]));
+  const edges = [];
+  const collect = node => {
+    for (const e of node.edges || []) {
+      const off = abs[e.container || node.id] || { x: 0, y: 0 };
+      const s = (e.sections || [])[0]; if (!s) continue;
+      const pts = [s.startPoint, ...(s.bendPoints || []), s.endPoint].map(p => ({ x: p.x + off.x, y: p.y + off.y }));
+      const L = (e.labels || [])[0];
+      edges.push({ ...byId[e.id], pts, labelAt: L ? { x: L.x + off.x, y: L.y + off.y, w: L.width, h: L.height } : null });
+    }
+    (node.children || []).forEach(collect);
+  };
+  collect(res);
+  return {
+    nodes: g.nodes.map(n => ({ ...n, ...pos[n.id] })),
+    frames: g.frames.map(f => ({ ...f, ...pos[f.id] })),
+    edges, extras: [],
+  };
+}
+/* Overview: the busiest area(s) sit in the middle, the rest on a ring. The ring order is searched
+   against the real geometry: a straight line that passes behind a box costs a lot, a crossing costs
+   some, long lines cost a little. So lines stay straight and don't hide behind other areas. */
+function ringLayout(g) {
+  const ids = g.nodes.map(n => n.id), deg = Object.fromEntries(ids.map(i => [i, 0]));
+  g.edges.forEach(e => { deg[e.from]++; deg[e.to]++; });
+  const byDeg = ids.slice().sort((a, b) => deg[b] - deg[a]);
+  const hubs = ids.length <= 3 ? [] : (ids.length > 7 && deg[byDeg[1]] >= deg[byDeg[0]] * 0.6 ? byDeg.slice(0, 2) : byDeg.slice(0, 1));
+  const ring = ids.filter(i => !hubs.includes(i)), m = ring.length;
+  const by = Object.fromEntries(g.nodes.map(n => [n.id, n]));
+  const W = Math.max(...g.nodes.map(n => n.w)), H = Math.max(...g.nodes.map(n => n.h));
+  const r = $('#stage').getBoundingClientRect(), aspect = clamp((r.width || 1200) / (r.height || 800), 0.75, 1.8);
+  const circ = m * (Math.max(W, H * aspect) + 80);
+  const ry = Math.max(280, circ / (2 * Math.PI) / Math.sqrt(aspect)), rx = ry * aspect + W * 0.3;
+  const hubPos = {};
+  if (hubs.length === 1) hubPos[hubs[0]] = { x: 0, y: 0 };
+  if (hubs.length === 2) { const dx = Math.min(rx * 0.42, W * 0.5 + 110); hubPos[hubs[0]] = { x: -dx, y: 0 }; hubPos[hubs[1]] = { x: dx, y: 0 }; }
+  const slots = ring.map((_, i) => { const t = -Math.PI / 2 + (i / m) * Math.PI * 2; return { x: Math.cos(t) * rx, y: Math.sin(t) * ry }; });
+  const edges = g.edges.map(e => [e.from, e.to]);
+  const hitsBox = (p, q, c, w, h) => { // Liang–Barsky: does segment p→q enter the box centred at c?
+    const x0 = c.x - w / 2 - 12, x1 = c.x + w / 2 + 12, y0 = c.y - h / 2 - 12, y1 = c.y + h / 2 + 12;
+    let t0 = 0, t1 = 1; const dx = q.x - p.x, dy = q.y - p.y;
+    for (const [pp, qq] of [[-dx, p.x - x0], [dx, x1 - p.x], [-dy, p.y - y0], [dy, y1 - p.y]]) {
+      if (pp === 0) { if (qq < 0) return false; continue; }
+      const t = qq / pp; if (pp < 0) { if (t > t1) return false; if (t > t0) t0 = t; } else { if (t < t0) return false; if (t < t1) t1 = t; }
+    }
+    return true;
+  };
+  const ccw = (a, b, c) => (c.y - a.y) * (b.x - a.x) - (b.y - a.y) * (c.x - a.x);
+  const cross = (a, b, c, d) => (ccw(a, c, d) > 0) !== (ccw(b, c, d) > 0) && (ccw(a, b, c) > 0) !== (ccw(a, b, d) > 0);
+  const cost = order => {
+    const P = { ...hubPos }; order.forEach((id, i) => P[id] = slots[i]);
+    const segs = edges.map(([a, b]) => [a, b, P[a], P[b]]);
+    let c = 0;
+    for (const [a, b, p, q] of segs) {
+      c += Math.hypot(q.x - p.x, q.y - p.y) / 400;
+      for (const id of ids) if (id !== a && id !== b && hitsBox(p, q, P[id], by[id].w, by[id].h)) c += 30;
+    }
+    for (let i = 0; i < segs.length; i++) for (let j = i + 1; j < segs.length; j++) {
+      const s = segs[i], t = segs[j];
+      if (s[0] === t[0] || s[0] === t[1] || s[1] === t[0] || s[1] === t[1]) continue;
+      if (cross(s[2], s[3], t[2], t[3])) c += 3;
+    }
+    return c;
+  };
+  // several deterministic starts, each improved by swapping pairs until nothing helps; keep the best
+  let seed = 7; const rnd = () => (seed = (seed * 16807) % 2147483647) / 2147483647;
+  let bestRing = ring.slice(), bestCost = Infinity;
+  for (let start = 0; start < 10; start++) {
+    const order = ring.slice(); if (start) for (let i = m - 1; i > 0; i--) { const j = Math.floor(rnd() * (i + 1)); [order[i], order[j]] = [order[j], order[i]]; }
+    let best = cost(order);
+    for (let pass = 0; pass < 8; pass++) {
+      let improved = false;
+      for (let i = 0; i < m; i++) for (let j = i + 1; j < m; j++) {
+        [order[i], order[j]] = [order[j], order[i]];
+        const c = cost(order);
+        if (c < best - 1e-9) { best = c; improved = true; } else [order[i], order[j]] = [order[j], order[i]];
+      }
+      if (!improved) break;
+    }
+    if (best < bestCost) { bestCost = best; bestRing = order.slice(); }
+  }
+  const out = hubs.map(id => ({ ...by[id], x: hubPos[id].x - by[id].w / 2, y: hubPos[id].y - by[id].h / 2 }));
+  bestRing.forEach((id, i) => out.push({ ...by[id], x: slots[i].x - by[id].w / 2, y: slots[i].y - by[id].h / 2 }));
+  return out;
+}
+function gridLayout(g) { // fallback if ELK can't load
+  const cols = Math.ceil(Math.sqrt(g.nodes.length || 1)) + 1;
+  const nodes = g.nodes.map((n, i) => ({ ...n, x: 40 + (i % cols) * 300, y: 80 + Math.floor(i / cols) * 190 }));
+  const at = Object.fromEntries(nodes.map(n => [n.id, n]));
+  const edges = g.edges.filter(e => at[e.from] && at[e.to]).map(e => { const [p, q] = straight(at[e.from], at[e.to]); return { ...e, pts: [p, q], labelAt: null }; });
+  return { nodes, frames: [], edges, extras: [] };
+}
+function rectEdgePoint(n, toward, pad = 0) {
+  const cx = n.x + n.w / 2, cy = n.y + n.h / 2, dx = toward.x - cx, dy = toward.y - cy;
+  if (!dx && !dy) return { x: cx, y: cy };
+  const sx = (n.w / 2 + pad) / Math.abs(dx || 1e-9), sy = (n.h / 2 + pad) / Math.abs(dy || 1e-9), s = Math.min(sx, sy);
+  return { x: cx + dx * s, y: cy + dy * s };
+}
+function straight(a, b, offset = 0) {
+  const ca = { x: a.x + a.w / 2, y: a.y + a.h / 2 }, cb = { x: b.x + b.w / 2, y: b.y + b.h / 2 };
+  const len = Math.hypot(cb.x - ca.x, cb.y - ca.y) || 1, nx = -(cb.y - ca.y) / len * offset, ny = (cb.x - ca.x) / len * offset;
+  const A = { x: ca.x + nx, y: ca.y + ny }, B = { x: cb.x + nx, y: cb.y + ny };
+  return [rectEdgePoint({ ...a, x: a.x + nx, y: a.y + ny }, B, 4), rectEdgePoint({ ...b, x: b.x + nx, y: b.y + ny }, A, 4)];
+}
+
+/* Loop view: cards on a circle in cycle order, straight arrows */
+function layoutLoop(id) {
+  const l = loop(id); if (!l) return { nodes: [], edges: [], frames: [], extras: [] };
+  const es = doc.arrows.filter(a => a.loops.includes(id) && card(a.from) && card(a.to));
+  const order = untangleRing(GDM.loopCycle(doc, id), es.map(a => [a.from, a.to]));
+  const nodesH = order.map(cid => ({ id: cid, html: cardHTML(card(cid), { showArea: true }) }));
+  const sizes = measure(nodesH.map(n => withKey(n.html, n.id)).join(''));
+  const n = order.length || 1;
+  const maxW = Math.max(220, ...Object.values(sizes).map(z => z.w));
+  const R = Math.max(260, (n * (maxW + 150)) / (2 * Math.PI) / 1.15);
+  const nodes = nodesH.map((nd, i) => {
+    const ang = -Math.PI / 2 + (i / n) * Math.PI * 2, s = sizes[nd.id];
+    const rx = R * 1.25, ry = R;
+    return { ...nd, w: s.w, h: s.h, x: Math.cos(ang) * rx - s.w / 2, y: Math.sin(ang) * ry - s.h / 2 };
+  });
+  const at = Object.fromEntries(nodes.map(nd => [nd.id, nd]));
+  const pair = new Set(es.map(a => a.from + '>' + a.to));
+  const edges = es.map(a => {
+    const off = pair.has(a.to + '>' + a.from) ? 9 : 0;
+    const pts = straight(at[a.from], at[a.to], off);
+    const mid = { x: (pts[0].x + pts[1].x) / 2, y: (pts[0].y + pts[1].y) / 2 };
+    const ls = a.label ? labelSize(R(a.label)) : null;
+    return { id: arrowId(a), from: a.from, to: a.to, kind: a.kind, label: R(a.label), loops: a.loops, arrow: a, pts, labelAt: ls ? { x: mid.x - ls.width / 2, y: mid.y - ls.height / 2, w: ls.width, h: ls.height } : null };
+  });
+  const extras = [{ html: `<div class="loopcenter" style="left:-150px;top:-90px;--lc:${esc(l.color)}">${LOOP_SVG}<h3>${esc(l.name)}</h3>${descHTML(l.desc)}<div class="lc-n">${order.length} cards · ${es.length} steps</div></div>` }];
+  return { nodes, edges, frames: [], extras, loopId: id };
+}
+
+/* Re-order nodes on a ring (first one fixed) so chords cross as little as possible and stay short. */
+function untangleRing(order, links) {
+  const m = order.length; if (m < 4) return order;
+  const cost = o => {
+    const p = Object.fromEntries(o.map((id, i) => [id, i]));
+    const ch = links.filter(([a, b]) => a in p && b in p && a !== b).map(([a, b]) => p[a] < p[b] ? [p[a], p[b]] : [p[b], p[a]]);
+    let c = 0;
+    ch.forEach(([a, b]) => { const d = Math.min(b - a, m - (b - a)); c += (d - 1) * 0.8; });
+    for (let i = 0; i < ch.length; i++) for (let j = i + 1; j < ch.length; j++) {
+      const [a, b] = ch[i], [x, y] = ch[j];
+      if ((a < x && x < b && b < y) || (x < a && a < y && y < b)) c += 5;
+    }
+    return c;
+  };
+  const o = order.slice(); let best = cost(o);
+  for (let pass = 0; pass < 12; pass++) {
+    let improved = false;
+    for (let i = 1; i < m; i++) for (let j = i + 1; j < m; j++) {
+      [o[i], o[j]] = [o[j], o[i]];
+      const c = cost(o);
+      if (c < best - 1e-9) { best = c; improved = true; } else [o[i], o[j]] = [o[j], o[i]];
+    }
+    if (!improved) break;
+  }
+  return o;
+}
+
+/* Mind map: board → areas → cards, branches left and right */
+function layoutMindmap() {
+  const areas = doc.areas.map(ar => ({ ar, cards: doc.cards.filter(c => c.area === ar.id) }));
+  const sides = [[], []], load = [0, 0];
+  areas.forEach(x => { const s = load[0] <= load[1] ? 0 : 1; sides[s].push(x); load[s] += Math.max(1, x.cards.length) + 1.2; });
+  const nodes = [], edges = [], extras = [];
+  const rootHtml = `<div class="mm-root" data-key="root">${esc(doc.title)}</div>`;
+  const areaHtml = ar => `<div class="mm-area" data-areanode="${esc(ar.id)}" style="--ac:${esc(ar.color)}">${esc(ar.name)} <b>${doc.cards.filter(c => c.area === ar.id).length}</b></div>`;
+  const cardHtml = c => `<div class="mm-card ${sel.kind === 'card' && sel.id === c.id ? 'sel' : ''}" data-card="${esc(c.id)}" style="--tc:var(--t-${c.type});--sc:var(--s-${c.status})" title="${esc(STATUSES[c.status])} · ${esc(TYPES[c.type])}"><span class="d"></span><span>${esc(c.title)}</span></div>`;
+  const sz = measure(rootHtml + doc.areas.map(ar => withKey(areaHtml(ar), 'A:' + ar.id)).join('') + doc.cards.map(c => withKey(cardHtml(c), c.id)).join(''));
+  const root = { id: 'root', html: rootHtml, w: sz.root.w, h: sz.root.h, x: -sz.root.w / 2, y: -sz.root.h / 2 };
+  nodes.push(root);
+  const ROW = 38, GAP = 26, AREA_X = 250, CARD_X = 230;
+  sides.forEach((list, si) => {
+    const dir = si === 0 ? 1 : -1;
+    const heights = list.map(x => Math.max(44, x.cards.length * ROW));
+    const total = heights.reduce((s, h) => s + h, 0) + GAP * Math.max(0, list.length - 1);
+    let y = -total / 2;
+    list.forEach((x, i) => {
+      const h = heights[i], cy = y + h / 2, as = sz['A:' + x.ar.id];
+      const ax = dir > 0 ? sz.root.w / 2 + AREA_X - as.w / 2 : -(sz.root.w / 2 + AREA_X) - as.w / 2;
+      const an = { id: 'A:' + x.ar.id, html: areaHtml(x.ar), w: as.w, h: as.h, x: ax, y: cy - as.h / 2 };
+      nodes.push(an);
+      edges.push({ id: 'mm:' + x.ar.id, kind: 'tree', color: x.ar.color, curve: [dir > 0 ? root.x + root.w : root.x, 0, dir > 0 ? an.x : an.x + an.w, cy] });
+      x.cards.forEach((c, j) => {
+        const cs = sz[c.id], ccy = y + j * ROW + ROW / 2;
+        const cx = dir > 0 ? an.x + an.w + CARD_X - 120 : an.x - CARD_X + 120 - cs.w;
+        nodes.push({ id: c.id, html: cardHtml(c), w: cs.w, h: cs.h, x: cx, y: ccy - cs.h / 2 });
+        edges.push({ id: 'mm:' + c.id, kind: 'tree', color: x.ar.color, curve: [dir > 0 ? an.x + an.w : an.x, cy, dir > 0 ? cx : cx + cs.w, ccy] });
+      });
+      y += h + GAP;
+    });
+  });
+  return { nodes, edges, frames: [], extras, raw: true };
+}
+
+/* ---------- Drawing ---------- */
+function roundedPath(pts, r = 9) {
+  if (pts.length < 2) return '';
+  let d = `M${pts[0].x.toFixed(1)},${pts[0].y.toFixed(1)}`;
+  for (let i = 1; i < pts.length - 1; i++) {
+    const p = pts[i - 1], c = pts[i], n = pts[i + 1];
+    const l1 = Math.hypot(c.x - p.x, c.y - p.y), l2 = Math.hypot(n.x - c.x, n.y - c.y);
+    const rr = Math.min(r, l1 / 2, l2 / 2);
+    const a = { x: c.x - (c.x - p.x) / (l1 || 1) * rr, y: c.y - (c.y - p.y) / (l1 || 1) * rr };
+    const b = { x: c.x + (n.x - c.x) / (l2 || 1) * rr, y: c.y + (n.y - c.y) / (l2 || 1) * rr };
+    d += ` L${a.x.toFixed(1)},${a.y.toFixed(1)} Q${c.x.toFixed(1)},${c.y.toFixed(1)} ${b.x.toFixed(1)},${b.y.toFixed(1)}`;
+  }
+  const last = pts[pts.length - 1];
+  return d + ` L${last.x.toFixed(1)},${last.y.toFixed(1)}`;
+}
+function edgeSVG(e) {
+  if (e.kind === 'tree') {
+    const [x1, y1, x2, y2] = e.curve, mx = (x1 + x2) / 2;
+    return `<g class="edge k-tree" style="--ac:${esc(e.color)}"><path class="line" d="M${x1},${y1} C${mx},${y1} ${mx},${y2} ${x2},${y2}"/></g>`;
+  }
+  const pts = e.pts.map(p => ({ ...p }));
+  // trim the line end(s) back so the arrowhead tip sits exactly on the box edge
+  const head = (tipI, prevI) => {
+    const b = pts[tipI], a = pts[prevI];
+    const len = Math.hypot(b.x - a.x, b.y - a.y) || 1, ux = (b.x - a.x) / len, uy = (b.y - a.y) / len, hl = Math.min(9, len * 0.45);
+    const base = { x: b.x - ux * hl, y: b.y - uy * hl }, px = -uy * 5, py = ux * 5;
+    pts[tipI] = base;
+    return `<polygon class="arrow" points="${b.x.toFixed(1)},${b.y.toFixed(1)} ${(base.x + px).toFixed(1)},${(base.y + py).toFixed(1)} ${(base.x - px).toFixed(1)},${(base.y - py).toFixed(1)}"/>`;
+  };
+  const n = pts.length;
+  let arrows = head(n - 1, n - 2);
+  if (e.both) arrows += head(0, 1);
+  const d = roundedPath(pts);
+  const ls = (e.loops || []).map(loop).filter(Boolean);
+  let halos = '';
+  if (ls[1]) halos += `<path class="halo h2" d="${d}" stroke="${esc(ls[1].color)}"/>`;
+  if (ls[0]) halos += `<path class="halo" d="${d}" stroke="${esc(ls[0].color)}"/>`;
+  const selected = sel.kind === 'arrow' && sel.id === e.id;
+  const style = e.width ? ` style="stroke-width:${e.width}"` : '';
+  return `<g class="edge k-${e.kind} ${selected ? 'sel' : ''}" data-edge="${esc(e.id)}" data-from="${esc(e.from)}" data-to="${esc(e.to)}">${halos}<path class="line" d="${d}"${style}/>${arrows}${e.arrow ? `<path class="hit" d="${d}"><title>${esc((card(e.arrow.from)?.title || '') + ' → ' + (card(e.arrow.to)?.title || '') + (e.arrow.label ? ' · ' + e.arrow.label : ''))}</title></path>` : ''}</g>`;
+}
+function draw(L, refit, token) {
+  if (token !== layoutToken) return;
+  layoutData = L;
+  $('#frames').innerHTML = (L.frames || []).map(f => `<div class="frame" style="left:${f.x}px;top:${f.y}px;width:${f.w}px;height:${f.h}px;--ac:${esc(f.area.color)}"><button class="frame-h" data-view="area:${esc(f.area.id)}"><i></i>${esc(f.area.name)}</button></div>`).join('');
+  $('#nodes').innerHTML = L.nodes.map(n => n.html.replace(/^<div /, `<div data-pos style="left:${n.x}px;top:${n.y}px;${/style="/.test(n.html.slice(0, 200)) ? '' : ''}" `)).join('') + (L.extras || []).map(x => x.html).join('');
+  // merge duplicated style attributes produced above
+  $$('#nodes > [data-pos]').forEach((el, i) => { const n = L.nodes[i]; el.style.left = n.x + 'px'; el.style.top = n.y + 'px'; if (n.raw === undefined && el.classList.contains('portal')) { el.style.width = n.w + 'px'; el.style.height = n.h + 'px'; } });
+  $('#edges-g').innerHTML = L.edges.map(edgeSVG).join('');
+  $('#labels').innerHTML = L.edges.filter(e => e.labelAt && e.label).map(e => `<div class="elabel" data-label="${esc(e.id)}" style="left:${e.labelAt.x}px;top:${e.labelAt.y}px">${esc(e.label)}</div>`).join('');
+  applyHighlight();
+  hydrateThumbs($('#nodes'));
+  if (refit) fit(false);
+}
+function crumbHTML() {
+  const k = viewKind(), a = viewArg();
+  const tips = {
+    overview: 'Each box is an area; arrows count the links between areas. Click an area to open it.',
+    mindmap: 'The whole game at a glance. Click an area or a card to open it.',
+    all: 'Every card, grouped by area. Use area tabs for a calmer view.',
+  };
+  if (k === 'area' && area(a)) return `<button class="lnk" data-view="overview">Overview</button> › <b>${esc(area(a).name)}</b><span class="tip">· ↗ links lead to other areas</span>`;
+  if (k === 'loop' && loop(a)) return `<button class="lnk" data-view="overview">Overview</button> › <b>${esc(loop(a).name)}</b><span class="tip">· drawn as a cycle, in order</span>`;
+  if (k === 'card' && card(a)) return `<button class="lnk" data-view="area:${esc(card(a).area)}">${esc(area(card(a).area)?.name || '')}</button> › <b>${esc(card(a).title)}</b><span class="tip">· and everything it touches</span>`;
+  return `<b>${{ overview: 'Overview', mindmap: 'Mind map', all: 'Everything' }[k] || ''}</b><span class="tip">· ${tips[k] || ''}</span>`;
+}
+function applyHighlight() {
+  const k = viewKind();
+  const lit = new Set(), litEdges = new Set();
+  const focusId = hover || (sel.kind === 'card' ? sel.id : null);
+  if (focusId && k !== 'mindmap') {
+    lit.add(focusId); lit.add('P:' + focusId);
+    $$('#edges-g .edge[data-edge]').forEach(el => { const f = el.dataset.from, t = el.dataset.to; if (f === focusId || t === focusId || f === 'P:' + focusId || t === 'P:' + focusId) { litEdges.add(el.dataset.edge); lit.add(f); lit.add(t); } });
+  }
+  const status = statusFilter;
+  $$('#nodes [data-card]').forEach(el => {
+    const c = card(el.dataset.card);
+    let dim = false;
+    if (status && c && c.status !== status) dim = true;
+    if (focusId && hover && !lit.has(el.dataset.card)) dim = true;
+    el.classList.toggle('dim', dim);
+  });
+  $$('#nodes [data-portal]').forEach(el => el.classList.toggle('dim', !!(focusId && hover && !lit.has('P:' + el.dataset.portal))));
+  $$('#nodes .areanode').forEach(el => el.classList.toggle('dim', !!(focusId && hover && !lit.has('A:' + el.dataset.areanode))));
+  $$('#edges-g .edge[data-edge]').forEach(el => {
+    const on = litEdges.has(el.dataset.edge);
+    el.classList.toggle('hot', on);
+    el.classList.toggle('dim', !!(focusId && hover && !on));
+    el.classList.toggle('flowing', k === 'loop');
+  });
+  $$('#labels .elabel').forEach(el => { const on = litEdges.has(el.dataset.label); el.classList.toggle('hot', on); el.classList.toggle('dim', !!(focusId && hover && !on)); });
+}
+
+/* ---------- Pages ---------- */
+function renderRoadmap() {
+  if (roadmapWhat === 'assets') return renderAssetRoadmap();
+  const cs = doc.cards.filter(c => !roadmapArea || c.area === roadmapArea);
+  $('#page').innerHTML = `<div class="rm"><div class="rm-head"><h2>Roadmap</h2>
+    <select id="rmWhat" aria-label="Show"><option value="cards">Features (cards)</option><option value="assets">Assets</option></select>
+    <select id="rmArea" aria-label="Filter by area"><option value="">All areas</option>${doc.areas.map(a => `<option value="${esc(a.id)}" ${a.id === roadmapArea ? 'selected' : ''}>${esc(a.name)}</option>`).join('')}</select>
+    <span class="hint-small" style="margin:0">Click a card to open it on the board.</span></div>
+  <div class="rm-cols">${STATUS_IDS.map(s => { const col = cs.filter(c => c.status === s); return `<div class="rm-col"><h4 style="--sc:var(--s-${s})"><i></i>${STATUSES[s]}<b>${col.length}</b></h4>${col.map(c => `<button class="rm-card" data-goto="${esc(c.id)}" style="--ac:${esc(areaColor(c.area))}"><span class="t">${esc(c.title)}</span><span class="m"><i></i>${esc(area(c.area)?.name || '')}${c.tag ? ' · ' + esc(c.tag) : ''}</span></button>`).join('') || '<div class="rm-empty">Nothing here.</div>'}</div>`; }).join('')}</div></div>`;
+  $('#rmArea').onchange = e => { roadmapArea = e.target.value; renderRoadmap(); };
+  $('#rmWhat').onchange = e => { roadmapWhat = e.target.value; renderRoadmap(); };
+}
+let mkDirty = false;
+function renderMarkup() {
+  const text = GDM.serialize(doc);
+  $('#page').innerHTML = `<div class="mk"><div class="mk-main"><div class="mk-bar"><h2>Markup</h2><span class="st" id="mkSt">The whole board as GDM text.</span><span class="spacer"></span><button class="btn small" id="mkReset" disabled>Discard edits</button><button class="btn small primary" id="mkApply" disabled>Apply to board</button></div>
+  <textarea id="mkText" spellcheck="false" aria-label="Board markup">${esc(text)}</textarea></div>
+  <aside class="mk-side"><ul class="mk-err" id="mkErr"></ul><div class="lbl" style="margin-bottom:8px">Language reference</div><pre>${esc(GDM.GDM_REFERENCE)}</pre></aside></div>`;
+  mkDirty = false;
+  const ta = $('#mkText');
+  const check = () => {
+    const p = GDM.parse(ta.value);
+    mkDirty = ta.value !== GDM.serialize(doc);
+    $('#mkApply').disabled = !mkDirty || p.errors.length > 0;
+    $('#mkReset').disabled = !mkDirty;
+    const st = $('#mkSt');
+    st.className = 'st' + (p.errors.length ? ' bad' : '');
+    st.textContent = p.errors.length ? `${p.errors.length} error${p.errors.length === 1 ? '' : 's'} — fix before applying` : mkDirty ? `Valid · ${p.doc.cards.length} cards, ${p.doc.arrows.length} arrows · not applied yet` : 'In sync with the board.';
+    $('#mkErr').innerHTML = [...p.errors.map(e => ({ ...e, t: 'err' })), ...p.warnings.map(e => ({ ...e, t: 'warn' }))].slice(0, 30).map(e => `<li class="${e.t === 'warn' ? 'warn' : ''}" data-line="${e.line || 1}"><b>Line ${e.line || '?'}</b> · ${esc(e.message)}</li>`).join('');
+  };
+  let t; ta.addEventListener('input', () => { clearTimeout(t); t = setTimeout(check, 200); });
+  ta.addEventListener('keydown', e => { if (e.key === 'Tab') { e.preventDefault(); const s = ta.selectionStart; ta.setRangeText('  ', s, ta.selectionEnd, 'end'); } });
+  $('#mkApply').onclick = () => { const p = GDM.parse(ta.value); if (p.errors.length) return; mutate(() => { doc = p.doc; }, { relayout: false }); renderMarkup(); toast('Markup applied'); };
+  $('#mkReset').onclick = () => renderMarkup();
+  $('#mkErr').onclick = e => { const li = e.target.closest('li'); if (!li) return; const line = +li.dataset.line; const lines = ta.value.split('\n'); const pos = lines.slice(0, line - 1).join('\n').length + (line > 1 ? 1 : 0); ta.focus(); ta.setSelectionRange(pos, pos + (lines[line - 1] || '').length); ta.scrollTop = Math.max(0, (line - 6) * 20); };
+  check();
+}
+function renderEmpty() {
+  $('#emptyState').innerHTML = `<div><h2>No board loaded</h2><p>Open a <code>.gdm</code> file, or start the live board server in your project so the page reads your board file directly.</p><p><code>npx gdm-board</code></p><button class="btn primary" data-act="open">Open a .gdm file</button> <button class="btn" data-act="newboard">Start an empty board</button></div>`;
+}
+
+/* ---------- Assets ---------- */
+const asset = id => (doc.assets || []).find(a => a.id === id);
+const agroup = id => (doc.assetGroups || []).find(g => g.id === id);
+// with the board server, project files are served read-only under files/; opened from disk, paths are relative to the page's parent folder
+const assetUrl = p => (location.protocol.startsWith('http') ? 'files/' : '../') + String(p).split('/').map(encodeURIComponent).join('/');
+const bundleFile = () => (inv && inv.adapter && inv.adapter.bundleFile) || null;
+async function loadInventory() {
+  try { const r = await fetch('api/assets', { cache: 'no-store' }); if (r.ok) { inv = await r.json(); return; } } catch (e) {}
+  inv = null;
+}
+const audit = () => (inv && inv.files ? GDM.auditAssets(doc, inv) : null);
+function assetProblems(a, au) {
+  if (!au) return [];
+  const out = [], p = GDM.splitSrc(a.src).path;
+  if (au.missing.some(m => m.asset === a.id)) out.push(`File not found: ${p}`);
+  if (au.emptySprites.some(m => m.asset === a.id)) out.push('No atlas frames match this pattern');
+  if (au.notBundled.includes(p)) out.push(`Not listed in ${bundleFile() || 'the bundle list'}, so the game will not bundle it`);
+  if (!a.for.length && a.status !== 'cut') out.push('Not used by any card yet');
+  return out;
+}
+function assetThumb(a, size = 64) {
+  const { path } = GDM.splitSrc(a.src), st = `style="--s:${size}px"`;
+  if (!a.src) return `<span class="ath empty" ${st} title="Still to be made">${a.status === 'cut' ? '–' : '+'}</span>`;
+  if (a.kind === 'sprite') return `<canvas class="ath spr" data-spr="${esc(a.src)}" width="${size * 2}" height="${size * 2}" ${st}></canvas>`;
+  if (a.kind === 'image') return `<span class="ath" ${st}><img src="${esc(assetUrl(path))}" alt="" loading="lazy" draggable="false" onerror="this.parentNode.classList.add('broken')"></span>`;
+  if (a.kind === 'sound' || a.kind === 'music') return `<button class="ath play" data-play="${esc(path)}" ${st} title="Play" aria-label="Play ${esc(a.title)}">${PLAY_SVG}</button>`;
+  if (a.kind === 'font') return `<span class="ath font" data-font="${esc(path)}" ${st}>Aa</span>`;
+  return `<span class="ath kindglyph" ${st}>${esc((path.split('.').pop() || a.kind).slice(0, 4).toUpperCase())}</span>`;
+}
+const sheetCache = {}, fontCache = {};
+const sheetImg = p => sheetCache[p] ||= new Promise(res => { const i = new Image(); i.onload = () => res(i); i.onerror = () => res(null); i.src = assetUrl(p); });
+function spriteFrames(src, img) {
+  const { path, frames } = GDM.splitSrc(src), at = inv?.atlases?.[path];
+  if (!at) return [{ x: 0, y: 0, w: img.width, h: img.height }];
+  return GDM.matchFrames(frames, Object.keys(at.frames)).map(n => at.frames[n]);
+}
+function drawFrame(cv, f) {
+  const ctx = cv.getContext('2d'); ctx.imageSmoothingEnabled = false; ctx.clearRect(0, 0, cv.width, cv.height);
+  if (!f || !cv._img) return;
+  const k = Math.min(cv.width / f.w, cv.height / f.h), s = k >= 1 ? Math.floor(k) : k;
+  ctx.drawImage(cv._img, f.x, f.y, f.w, f.h, Math.round((cv.width - f.w * s) / 2), Math.round((cv.height - f.h * s) / 2), f.w * s, f.h * s);
+}
+function hydrateThumbs(root = document) {
+  if (!root) return;
+  root.querySelectorAll('canvas.spr:not([data-done])').forEach(async cv => {
+    cv.dataset.done = '1';
+    const img = await sheetImg(GDM.splitSrc(cv.dataset.spr).path);
+    if (!img) return cv.classList.add('broken');
+    cv._img = img; cv._frames = spriteFrames(cv.dataset.spr, img);
+    if (!cv._frames.length) cv.classList.add('broken');
+    drawFrame(cv, cv._frames[0]);
+  });
+  root.querySelectorAll('[data-font]:not([data-done])').forEach(el => {
+    el.dataset.done = '1';
+    const p = el.dataset.font, fam = 'gdm_' + p.replace(/\W/g, '_');
+    el.style.fontFamily = `'${fam}', var(--f-ui)`;
+    if (!fontCache[p] && window.FontFace) fontCache[p] = new FontFace(fam, `url("${assetUrl(p)}")`).load().then(f => document.fonts.add(f)).catch(() => el.classList.add('broken'));
+  });
+}
+// hovering a tile, card or preview plays the sprite's animation frames
+let animHost = null, animT = null;
+document.addEventListener('mouseover', ev => {
+  const host = ev.target.closest?.('.atile, .card, .a-preview, .a-chip') || null;
+  if (host === animHost) return;
+  clearInterval(animT);
+  if (animHost) animHost.querySelectorAll('canvas.spr').forEach(c => c._frames && drawFrame(c, c._frames[0]));
+  animHost = host;
+  const cvs = host ? [...host.querySelectorAll('canvas.spr')].filter(c => c._frames && c._frames.length > 1) : [];
+  if (!cvs.length) return;
+  let i = 0;
+  animT = setInterval(() => { i++; cvs.forEach(c => drawFrame(c, c._frames[i % c._frames.length])); }, 200);
+});
+let audioEl = null;
+function playSound(p, btn) {
+  const was = audioEl?._p;
+  if (audioEl) { audioEl.pause(); audioEl = null; $$('.ath.play.on').forEach(b => b.classList.remove('on')); if (was === p) return; }
+  audioEl = new Audio(assetUrl(p)); audioEl._p = p;
+  btn?.classList.add('on');
+  audioEl.onended = () => { btn?.classList.remove('on'); audioEl = null; };
+  audioEl.play().catch(() => { btn?.classList.remove('on'); toast('Could not play ' + p); });
+}
+function cardAssetStrip(c) {
+  const as = GDM.assetsOf(doc, c.id);
+  if (!as.length) return '';
+  const vis = as.filter(a => a.src && (a.kind === 'sprite' || a.kind === 'image')).slice(0, 6);
+  return `<div class="athumbs">${vis.map(a => assetThumb(a, 22)).join('')}<span class="acount" title="${as.length} asset${as.length === 1 ? '' : 's'}">${ASSET_SVG}${as.length}</span></div>`;
+}
+function cardAssetsHTML(c) {
+  const as = GDM.assetsOf(doc, c.id), linked = new Set(as.map(a => a.id));
+  const options = (doc.assetGroups || []).map(g => {
+    const list = doc.assets.filter(a => a.group === g.id && !linked.has(a.id));
+    return list.length ? `<optgroup label="${esc(g.name)}">${list.map(a => `<option value="${esc(a.id)}">${esc(a.title)}</option>`).join('')}</optgroup>` : '';
+  }).join('');
+  return `<div class="lbl" style="margin-bottom:6px">Assets (${as.length})</div>
+  ${as.length > 8 ? `<div class="a-grid">${as.map(a => `<div class="a-cell st-${a.status}" data-asset-go="${esc(a.id)}" title="${esc(a.title)} · ${STATUSES[a.status]}">${assetThumb(a, 34)}</div>`).join('')}</div>` : `<div class="a-mini">${as.map(a => `<div class="a-chip" data-asset-go="${esc(a.id)}" title="${esc(a.src || 'Still to be made')}">${assetThumb(a, 26)}<span class="nm">${esc(a.title)}</span><span class="c-status" style="--sc:var(--s-${a.status})" title="${STATUSES[a.status]}"><i></i></span><button class="x" data-act="unlink" data-asset="${esc(a.id)}" data-card="${esc(c.id)}" title="Unlink from this card" aria-label="Unlink ${esc(a.title)}">×</button></div>`).join('') || '<span class="hint-small" style="margin:0 0 4px">No art, sound or data linked yet.</span>'}</div>`}
+  <div class="linkrow"><select data-linkasset aria-label="Link an existing asset"><option value="">+ Link an existing asset…</option>${options}</select><button class="btn small" data-act="new-asset-for-card" data-card="${esc(c.id)}" title="Plan a new asset for this card">+ New</button></div>`;
+}
+function bindAssetLinks(el, cardId) {
+  const s = el.querySelector('[data-linkasset]');
+  if (s) s.onchange = () => { if (s.value) mutate(() => GDM.ops.linkAssets(doc, cardId, [s.value])); };
+  const s2 = el.querySelector('[data-linkcard]');
+  if (s2) s2.onchange = () => { if (s2.value) mutate(() => GDM.ops.linkAssets(doc, s2.value, [s2.dataset.linkcard])); };
+}
+function openAsset(id) {
+  sel = { kind: 'asset', id };
+  if (viewKind() !== 'assets') { setView('assets', { keepSel: true }); return requestAnimationFrame(() => selectAsset(id)); }
+  selectAsset(id);
+}
+function selectAsset(id) {
+  sel = { kind: 'asset', id };
+  let tile = document.querySelector(`.atile[data-asset="${CSS.escape(id)}"]`);
+  if (!tile && viewKind() === 'assets') { assetFilter = { q: '', kind: '', status: '', problems: false }; renderAssetsPage(); tile = document.querySelector(`.atile[data-asset="${CSS.escape(id)}"]`); }
+  $$('.atile[data-asset]').forEach(t => t.classList.toggle('sel', t.dataset.asset === id));
+  renderInspector();
+  tile?.scrollIntoView({ block: 'nearest' });
+}
+function addAssetUI(groupId, props = {}) {
+  if (!doc.assetGroups.length) mutate(() => GDM.ops.addAssetGroup(doc, { name: 'Art', id: 'art' }), { relayout: false });
+  groupId = groupId || (sel.kind === 'asset' && asset(sel.id)?.group) || (sel.kind === 'agroup' && sel.id) || doc.assetGroups[0].id;
+  let a;
+  if (!mutate(() => { a = GDM.ops.addAsset(doc, { group: groupId, title: 'New asset', kind: 'image', status: 'planned', ...props }); }, { relayout: viewKind() === 'assets' })) return;
+  openAsset(a.id);
+  setTimeout(() => { const t = $('#f-atitle'); t?.focus(); t?.select(); }, 30);
+}
+function trackUntracked(list) {
+  if (!list.length) return;
+  const dir = p => GDM.splitSrc(p).path.replace(/\/[^/]*$/, '');
+  mutate(() => {
+    for (const s of list) {
+      const sheet = GDM.splitSrc(s.src).path;
+      let g = (s.src.includes('#') && doc.assets.find(a => GDM.splitSrc(a.src).path === sheet)?.group) || doc.assets.find(a => a.src && !a.src.includes('#') && dir(a.src) === dir(s.src))?.group;
+      if (!g) { const name = s.folder.replace(/[_-]+/g, ' ').replace(/\b\w/g, c => c.toUpperCase()); g = (doc.assetGroups.find(x => x.name === name) || GDM.ops.addAssetGroup(doc, { name })).id; }
+      GDM.ops.addAsset(doc, { group: g, id: s.id, kind: s.kind, title: s.title, src: s.src, status: 'shipped' });
+    }
+  });
+  toast(`Added ${list.length} asset${list.length === 1 ? '' : 's'} to the board. Link them to the cards that use them.`);
+}
+function assetMatches(a, au) {
+  const f = assetFilter, q = f.q.trim().toLowerCase();
+  if (f.kind && a.kind !== f.kind) return false;
+  if (f.status && a.status !== f.status) return false;
+  if (f.problems && !assetProblems(a, au).length) return false;
+  if (!q) return true;
+  return [a.id, a.title, a.src, a.desc, a.notes, a.tag].some(v => String(v || '').toLowerCase().includes(q)) || a.for.some(c => (card(c)?.title || c).toLowerCase().includes(q));
+}
+function renderAssetsPage() {
+  const au = audit(), f = assetFilter;
+  const sc = {}; doc.assets.forEach(a => sc[a.status] = (sc[a.status] || 0) + 1);
+  const probCount = au ? doc.assets.filter(a => assetProblems(a, au).length).length : 0;
+  const sug = au ? GDM.suggestAssets(doc, inv) : [];
+  const filtering = !!(f.q || f.kind || f.status || f.problems);
+  const tile = a => {
+    const pr = assetProblems(a, au);
+    return `<div class="atile st-${a.status} ${sel.kind === 'asset' && sel.id === a.id ? 'sel' : ''}" data-asset="${esc(a.id)}" tabindex="0" role="button" title="${esc(a.src || 'Still to be made')}">
+      ${assetThumb(a, 64)}<span class="atile-t">${esc(a.title)}</span>
+      <span class="atile-m" style="--sc:var(--s-${a.status})"><i></i>${esc(GDM.ASSET_KINDS[a.kind])}${a.for.length ? ` · ${a.for.length} card${a.for.length === 1 ? '' : 's'}` : ''}</span>
+      ${pr.length ? `<span class="atile-warn" title="${esc(pr.join('\n'))}">!</span>` : ''}</div>`;
+  };
+  const groups = (doc.assetGroups || []).map(g => {
+    const list = doc.assets.filter(a => a.group === g.id && assetMatches(a, au));
+    if (filtering && !list.length) return '';
+    return `<section class="agroup" style="--ac:${esc(g.color)}"><div class="agroup-h"><button class="gname" data-agroup="${esc(g.id)}" title="Edit group"><i></i>${esc(g.name)}</button><span class="ct">${list.length}</span><p>${esc(g.desc)}</p><button class="btn small" data-act="add-asset" data-group="${esc(g.id)}">+ Asset</button></div>
+      <div class="agrid">${list.map(tile).join('')}${filtering ? '' : `<button class="atile add" data-act="add-asset" data-group="${esc(g.id)}">+ Plan a new asset</button>`}</div></section>`;
+  }).join('');
+  const sum = [
+    ...STATUS_IDS.filter(s => sc[s]).map(s => `<button class="chip ${f.status === s ? 'on' : ''}" data-astatus="${s}" style="--sc:var(--s-${s})"><i></i>${STATUSES[s]}<b>${sc[s]}</b></button>`),
+    au ? `<button class="chip ${f.problems ? 'on' : ''}" data-act="asset-problems" style="--sc:${probCount ? 'var(--danger)' : 'var(--s-shipped)'}"><i></i>${probCount ? `${probCount} need attention` : 'No problems found'}</button>`
+       : `<span class="chip" style="--sc:var(--faint)"><i></i>Run the board server to check files on disk</span>`,
+  ].join('');
+  const banner = sug.length ? `<div class="a-banner"><div class="row-l"><b>${sug.length} file${sug.length === 1 ? '' : 's'} or sprite${sug.length === 1 ? '' : 's'} in the project ${sug.length === 1 ? 'is' : 'are'} not on the board yet.</b><button class="btn small primary" data-act="track-all">Add all</button></div>
+    <ul>${sug.slice(0, 200).map(s => `<li>${assetThumb(s, 22)}<code>${esc(s.src)}</code><button class="btn small" data-act="track-one" data-src="${esc(s.src)}">Add</button></li>`).join('')}</ul></div>` : '';
+  const page = $('#page'), st = page.scrollTop, hadFocus = document.activeElement?.id === 'asQ';
+  page.innerHTML = `<div class="as-page"><div class="as-head"><h2>Assets</h2>
+    <input id="asQ" placeholder="Search assets or cards…" value="${esc(f.q)}" aria-label="Search assets">
+    <select id="asKind" aria-label="Kind"><option value="">All kinds</option>${Object.entries(GDM.ASSET_KINDS).map(([k, v]) => `<option value="${k}" ${f.kind === k ? 'selected' : ''}>${v}</option>`).join('')}</select>
+    ${filtering ? '<button class="btn small" data-act="asset-filter-clear">Clear filters</button>' : ''}
+    <span class="spacer"></span><button class="btn small" data-act="add-agroup">+ Group</button><button class="btn small primary" data-act="add-asset">+ Asset</button></div>
+    <div class="as-sum">${sum}</div>${banner}${groups || '<p class="hint-small">No assets match.</p>'}</div>`;
+  page.scrollTop = st;
+  const q = $('#asQ'); let t;
+  q.oninput = () => { clearTimeout(t); t = setTimeout(() => { assetFilter.q = q.value; renderAssetsPage(); }, 180); };
+  if (hadFocus) { q.focus(); q.setSelectionRange(q.value.length, q.value.length); }
+  $('#asKind').onchange = e => { assetFilter.kind = e.target.value; renderAssetsPage(); };
+  $$('[data-astatus]', page).forEach(b => b.onclick = ev => { ev.stopPropagation(); assetFilter.status = assetFilter.status === b.dataset.astatus ? '' : b.dataset.astatus; renderAssetsPage(); });
+  hydrateThumbs(page);
+}
+function renderAssetRoadmap() {
+  $('#page').innerHTML = `<div class="rm"><div class="rm-head"><h2>Roadmap</h2>
+    <select id="rmWhat" aria-label="Show"><option value="cards">Features (cards)</option><option value="assets" selected>Assets</option></select>
+    <span class="hint-small" style="margin:0">Art, sound and data by status. Click one to open it.</span></div>
+  <div class="rm-cols">${STATUS_IDS.map(s => { const col = doc.assets.filter(a => a.status === s); return `<div class="rm-col"><h4 style="--sc:var(--s-${s})"><i></i>${STATUSES[s]}<b>${col.length}</b></h4>${col.slice(0, 100).map(a => `<button class="rm-card" data-asset-go="${esc(a.id)}" style="--ac:${esc(agroup(a.group)?.color || '#888')}"><span class="t" style="display:flex;align-items:center;gap:6px">${assetThumb({ ...a, kind: a.kind === 'sound' || a.kind === 'music' ? 'other' : a.kind }, 20)}${esc(a.title)}</span><span class="m"><i></i>${esc(agroup(a.group)?.name || '')}${a.tag ? ' · ' + esc(a.tag) : ''}</span></button>`).join('')}${col.length > 100 ? `<div class="rm-empty">+${col.length - 100} more (see the Assets tab)</div>` : ''}${col.length ? '' : '<div class="rm-empty">Nothing here.</div>'}</div>`; }).join('')}</div></div>`;
+  $('#rmWhat').onchange = e => { roadmapWhat = e.target.value; renderRoadmap(); };
+  hydrateThumbs($('#page'));
+}
+function inspectAssetsOverview(el) {
+  const au = audit(), kinds = {};
+  doc.assets.forEach(a => kinds[a.kind] = (kinds[a.kind] || 0) + 1);
+  el.innerHTML = `<h2>Assets</h2><div class="sub">Every sprite, image, sound and font the game uses, and the cards (features) that use them.</div>
+  <div class="stats">${Object.entries(kinds).map(([k, n]) => `<div class="stat"><b>${n}</b><span>${esc(GDM.ASSET_KINDS[k])}</span></div>`).join('')}</div>
+  <ul class="help">
+    <li><b>Click</b> an asset to edit it. <b>Hover</b> a sprite to play its animation, and <b>▶</b> plays a sound.</li>
+    <li><b>Plan new content</b> with “+ Plan a new asset”. Leave the file empty and set Idea or Planned; it appears on the Roadmap (Assets).</li>
+    <li><b>Link</b> assets to the cards that use them, here or from any card.</li>
+    <li>${au ? `Files are checked against <code>${esc((inv.adapter?.assetDirs || []).join(', '))}</code>${bundleFile() ? ` and <code>${esc(bundleFile())}</code>` : ''} live (${esc(inv.adapter?.name || 'adapter')} adapter).` : 'Run the board server with an asset adapter to check files on disk.'}</li>
+    <li>Removing an asset here only removes it from the design. The file stays in the project.</li>
+  </ul>`;
+}
+function inspectAsset(el, a) {
+  if (!a) return inspectBoard(el);
+  const au = audit(), probs = assetProblems(a, au), { path } = GDM.splitSrc(a.src);
+  const file = inv?.files ? inv.files.find(f => f.path === path) : null;
+  const srcOpts = [...(inv?.files || []).filter(f => !inv.atlases?.[f.path]).map(f => f.path),
+    ...Object.entries(inv?.atlases || {}).flatMap(([p, at]) => Object.keys(at.frames).map(n => p + '#' + n))];
+  const users = a.for.map(id => card(id)).filter(Boolean);
+  const cardOpts = doc.areas.map(ar => { const list = doc.cards.filter(c => c.area === ar.id && !a.for.includes(c.id)); return list.length ? `<optgroup label="${esc(ar.name)}">${list.map(c => `<option value="${esc(c.id)}">${esc(c.title)}</option>`).join('')}</optgroup>` : ''; }).join('');
+  el.innerHTML = `<h2>Asset</h2><div class="sub"><code>${esc(a.id)}</code> · ${esc(GDM.ASSET_KINDS[a.kind])}${file ? ' · ' + fmtSize(file.size) : ''}</div>
+  <div class="a-preview">${assetThumb(a, a.kind === 'sound' || a.kind === 'music' ? 72 : 150)}</div>
+  ${probs.length ? `<ul class="a-probs">${probs.map(p => `<li>${esc(p)}</li>`).join('')}</ul>` : ''}
+  <div class="field"><label for="f-atitle">Title</label><input id="f-atitle" class="big" data-f="title" value="${esc(a.title)}"></div>
+  <div class="two">
+    <div class="field"><label for="f-akind">Kind</label><select id="f-akind" data-fs="kind">${opt(Object.entries(GDM.ASSET_KINDS), a.kind)}</select></div>
+    <div class="field"><label for="f-astatus">Status</label><select id="f-astatus" data-fs="status">${opt(Object.entries(STATUSES), a.status)}</select></div>
+  </div>
+  <div class="two">
+    <div class="field"><label for="f-agroup">Group</label><select id="f-agroup" data-fs="group">${opt(doc.assetGroups.map(g => [g.id, g.name]), a.group)}</select></div>
+    <div class="field"><label for="f-atag">Milestone</label>${msSelect('f-atag', a.tag)}</div>
+  </div>
+  ${srcPicker(a, srcOpts)}
+  ${descEditor("What it is / how it's used")}
+  <div class="field"><label for="f-anotes">Art notes & TODOs</label><textarea id="f-anotes" data-f="notes" rows="2" placeholder="Size, palette, states, references…">${esc(a.notes)}</textarea></div>
+  <div class="lbl" style="margin-bottom:6px">Used by (${users.length})</div>
+  <div class="a-mini">${users.map(c => `<div class="a-chip" data-goto="${esc(c.id)}" title="Open card"><span class="sw" style="--tc:var(--t-${c.type})"></span><span class="nm">${esc(c.title)}</span><span class="kl" style="color:var(--faint);font-size:11px">${esc(area(c.area)?.name || '')}</span><button class="x" data-act="unlink" data-asset="${esc(a.id)}" data-card="${esc(c.id)}" title="Unlink" aria-label="Unlink from ${esc(c.title)}">×</button></div>`).join('') || '<span class="hint-small" style="margin:0 0 4px">No card uses this yet.</span>'}</div>
+  <div class="linkrow"><select data-linkcard="${esc(a.id)}" aria-label="Use on a card"><option value="">+ Use on a card…</option>${cardOpts}</select></div>
+  <div class="actions">${file ? `<a class="btn small" href="${esc(assetUrl(path))}" target="_blank" rel="noopener">Open file</a>` : ''}<button class="btn small danger" data-act="delete">Remove from board</button></div>`;
+  bindFields(el, a);
+  bindSrcPicker(el, a);
+  bindAssetLinks(el, null);
+  hydrateThumbs(el);
+}
+function inspectAGroup(el, g) {
+  if (!g) return inspectBoard(el);
+  const n = doc.assets.filter(a => a.group === g.id).length;
+  el.innerHTML = `<h2>Asset group</h2><div class="sub"><code>${esc(g.id)}</code> · ${n} asset${n === 1 ? '' : 's'}</div>
+  <div class="field"><label for="f-gname">Name</label><input id="f-gname" class="big" data-f="name" value="${esc(g.name)}"></div>
+  ${descEditor("Description")}
+  <div class="lbl" style="margin-bottom:6px">Color</div><div class="colors" style="margin-bottom:14px">${AREA_COLORS.map(c => `<button data-color="${c}" class="${c === g.color ? 'on' : ''}" style="--c:${c}" aria-label="Color ${c}"></button>`).join('')}</div>
+  <div class="actions"><button class="btn small" data-act="add-asset" data-group="${esc(g.id)}">+ Asset here</button><button class="btn small danger" data-act="delete-agroup" data-group="${esc(g.id)}">Delete group</button></div>`;
+  bindFields(el, g);
+  $$('[data-color]', el).forEach(b => b.onclick = ev => { ev.stopPropagation(); mutate(() => g.color = b.dataset.color); });
+}
+const fmtSize = b => b > 1e6 ? (b / 1e6).toFixed(1) + ' MB' : b > 1e3 ? Math.round(b / 1e3) + ' KB' : b + ' B';
+
+/* ---------- View transform ---------- */
+const vp = $('#viewport');
+function applyTf() {
+  $('#world').style.transform = `translate(${tf.x}px, ${tf.y}px) scale(${tf.k})`;
+  const g = 24 * tf.k; vp.style.backgroundSize = `${g}px ${g}px`; vp.style.backgroundPosition = `${tf.x}px ${tf.y}px`;
+  $('#zoomLbl').textContent = Math.round(tf.k * 100) + '%';
+}
+function toWorld(cx, cy) { const r = vp.getBoundingClientRect(); return { x: (cx - r.left - tf.x) / tf.k, y: (cy - r.top - tf.y) / tf.k }; }
+function zoomAt(k2, mx, my) { k2 = clamp(k2, 0.04, 2.5); tf.x = mx - (mx - tf.x) * (k2 / tf.k); tf.y = my - (my - tf.y) * (k2 / tf.k); tf.k = k2; applyTf(); }
+function animate() { const w = $('#world'); w.classList.add('anim'); clearTimeout(w._t); w._t = setTimeout(() => w.classList.remove('anim'), 380); }
+function bounds() {
+  if (!layoutData) return null;
+  let x0 = Infinity, y0 = Infinity, x1 = -Infinity, y1 = -Infinity;
+  const add = (x, y, w, h) => { x0 = Math.min(x0, x); y0 = Math.min(y0, y); x1 = Math.max(x1, x + w); y1 = Math.max(y1, y + h); };
+  layoutData.nodes.forEach(n => add(n.x, n.y, n.w, n.h));
+  (layoutData.frames || []).forEach(f => add(f.x, f.y, f.w, f.h));
+  layoutData.edges.forEach(e => (e.pts || []).forEach(p => add(p.x, p.y, 0, 0)));
+  if (layoutData.loopId) add(-160, -100, 320, 200);
+  return x0 === Infinity ? null : { x0, y0, x1, y1 };
+}
+function fit(anim = true) {
+  const b = bounds(); if (!b) return;
+  const r = vp.getBoundingClientRect(); if (!r.width) return;
+  const padTop = 64, pad = 30;
+  const k = clamp(Math.min((r.width - pad * 2) / (b.x1 - b.x0), (r.height - padTop - pad) / (b.y1 - b.y0)), 0.04, 1.1);
+  tf = { k, x: (r.width - (b.x1 - b.x0) * k) / 2 - b.x0 * k, y: padTop + (r.height - padTop - pad - (b.y1 - b.y0) * k) / 2 - b.y0 * k };
+  if (anim) animate(); applyTf();
+}
+function centerOn(id) {
+  const n = layoutData?.nodes.find(x => x.id === id); if (!n) return;
+  const r = vp.getBoundingClientRect(), k = Math.max(tf.k, 0.8);
+  tf = { k, x: r.width / 2 - (n.x + n.w / 2) * k, y: r.height / 2 - (n.y + n.h / 2) * k };
+  animate(); applyTf();
+}
+
+/* ---------- Navigation helpers ---------- */
+function gotoCard(id) {
+  const c = card(id); if (!c) return;
+  sel = { kind: 'card', id };
+  const k = viewKind();
+  const visibleHere = layoutData && layoutData.nodes.some(n => n.id === id) && !['roadmap', 'markup', 'assets'].includes(k);
+  if (visibleHere) { renderChrome(); applySelClasses(); centerOn(id); return; }
+  view = 'area:' + c.area;
+  try { history.replaceState(null, '', '#' + encodeURIComponent(view)); } catch (e) {}
+  renderChrome();
+  refreshView(false);
+  const wait = () => { if (layoutData && layoutData.nodes.some(n => n.id === id)) centerOn(id); else setTimeout(wait, 40); };
+  setTimeout(wait, 30);
+}
+function select(kind, id) { sel = kind ? { kind, id } : { kind: null, id: null }; renderInspector(); applySelClasses(); }
+function applySelClasses() {
+  $$('#nodes [data-card]').forEach(el => el.classList.toggle('sel', sel.kind === 'card' && sel.id === el.dataset.card));
+  $$('#edges-g .edge[data-edge]').forEach(el => el.classList.toggle('sel', sel.kind === 'arrow' && sel.id === el.dataset.edge));
+  applyHighlight();
+}
+function currentArea() { const k = viewKind(), a = viewArg(); if (k === 'area') return a; if (k === 'card' && card(a)) return card(a).area; if (sel.kind === 'card' && card(sel.id)) return card(sel.id).area; return doc.areas[0]?.id; }
+function addCard(areaId, props = {}) {
+  areaId = areaId || currentArea();
+  if (!areaId) { toast('Add an area first'); return; }
+  let c;
+  if (!mutate(() => { c = GDM.ops.addCard(doc, { area: areaId, title: 'New card', type: 'system', status: 'planned', ...props }); })) return;
+  if (viewKind() !== 'area' || viewArg() !== areaId) { view = 'area:' + areaId; renderTabs(); refreshView(true); }
+  sel = { kind: 'card', id: c.id }; renderInspector();
+  requestAnimationFrame(() => { const t = $('#f-title'); if (t) { t.focus(); t.select(); } });
+  return c;
+}
+
+/* ---------- Pointer interaction ---------- */
+let drag = null;
+vp.addEventListener('pointerdown', ev => {
+  if (ev.button !== 0 && ev.button !== 1) return;
+  const t = ev.target;
+  if (t.closest('.zoombar, .crumb, button')) return;
+  const base = { sx: ev.clientX, sy: ev.clientY, moved: false };
+  const port = t.closest('.port'), cardEl = t.closest('[data-card]');
+  if (ev.button === 0 && port && cardEl) drag = { mode: 'connect', ...base, from: cardEl.dataset.card };
+  else { drag = { mode: 'pan', ...base, x: tf.x, y: tf.y, target: t }; }
+  ev.preventDefault(); // no text selection while dragging the canvas
+  window.getSelection()?.removeAllRanges();
+  vp.setPointerCapture(ev.pointerId);
+});
+vp.addEventListener('pointermove', ev => {
+  if (!drag) {
+    const el = ev.target.closest?.('[data-card], [data-portal], .areanode[data-areanode]');
+    const id = el ? (el.dataset.card || el.dataset.portal || 'A:' + el.dataset.areanode) : null;
+    if (id !== hover) { hover = id; applyHighlight(); }
+    return;
+  }
+  const dx = ev.clientX - drag.sx, dy = ev.clientY - drag.sy;
+  if (!drag.moved && Math.hypot(dx, dy) < 4) return;
+  drag.moved = true;
+  if (drag.mode === 'pan') { vp.classList.add('panning'); tf.x = drag.x + dx; tf.y = drag.y + dy; applyTf(); return; }
+  if (drag.mode === 'connect') {
+    const n = layoutData.nodes.find(x => x.id === drag.from), w = toWorld(ev.clientX, ev.clientY);
+    const x0 = n.x + n.w, y0 = n.y + n.h / 2;
+    $('#tmp-g').innerHTML = `<path class="tmpline" d="M${x0},${y0} L${(x0 + w.x) / 2},${y0} L${(x0 + w.x) / 2},${w.y} L${w.x},${w.y}"/>`;
+    $$('.droptarget').forEach(e => e.classList.remove('droptarget'));
+    const over = document.elementFromPoint(ev.clientX, ev.clientY)?.closest('[data-card], [data-portal]');
+    if (over && (over.dataset.card || over.dataset.portal) !== drag.from) over.classList.add('droptarget');
+  }
+});
+vp.addEventListener('pointerup', ev => {
+  const d = drag; drag = null; vp.classList.remove('panning');
+  if (!d) return;
+  if (d.mode === 'connect') {
+    $('#tmp-g').innerHTML = ''; $$('.droptarget').forEach(e => e.classList.remove('droptarget'));
+    if (!d.moved) return;
+    const over = document.elementFromPoint(ev.clientX, ev.clientY)?.closest('[data-card], [data-portal]');
+    const to = over && (over.dataset.card || over.dataset.portal);
+    if (to && to !== d.from && card(to)) {
+      if (mutate(() => GDM.ops.connect(doc, { from: d.from, to }))) { sel = { kind: 'arrow', id: d.from + '>' + to }; renderInspector(); toast(`Connected (${KINDS[arrowById(sel.id)?.kind] || 'flow'}). A label is optional.`); }
+    } else if (!over && viewKind() === 'area') {
+      let c;
+      if (mutate(() => { c = GDM.ops.addCard(doc, { area: viewArg(), title: 'New card', type: 'system' }); GDM.ops.connect(doc, { from: d.from, to: c.id }); })) { sel = { kind: 'card', id: c.id }; renderInspector(); requestAnimationFrame(() => { const t = $('#f-title'); t?.focus(); t?.select(); }); }
+    }
+    return;
+  }
+  if (d.moved) return;
+  // a click
+  const t = d.target;
+  const cardEl = t.closest('[data-card]'), portal = t.closest('[data-portal]'), areaEl = t.closest('[data-areanode]'), edgeEl = t.closest('.edge[data-edge]');
+  if (cardEl) { if (viewKind() === 'mindmap') return gotoCard(cardEl.dataset.card); return select('card', cardEl.dataset.card); }
+  if (portal) return gotoCard(portal.dataset.portal);
+  if (areaEl) return setView('area:' + areaEl.dataset.areanode);
+  if (edgeEl && arrowById(edgeEl.dataset.edge)) return select('arrow', edgeEl.dataset.edge);
+  if (sel.kind) select(null);
+});
+vp.addEventListener('pointerleave', () => { if (hover) { hover = null; applyHighlight(); } });
+vp.addEventListener('dblclick', ev => {
+  const cardEl = ev.target.closest('[data-card]');
+  if (cardEl) { if (viewKind() !== 'card') setView('card:' + cardEl.dataset.card, { keepSel: true }); return; }
+  if (ev.target.closest('[data-portal], [data-areanode], .edge, .zoombar, .crumb, button')) return;
+  if (viewKind() === 'area') addCard(viewArg());
+});
+vp.addEventListener('wheel', ev => {
+  ev.preventDefault();
+  const r = vp.getBoundingClientRect();
+  if (!ev.ctrlKey && ev.deltaMode === 0 && Math.abs(ev.deltaX) > Math.abs(ev.deltaY) * 0.5 && Math.abs(ev.deltaY) < 40) { tf.x -= ev.deltaX; tf.y -= ev.deltaY; applyTf(); return; }
+  zoomAt(tf.k * Math.exp(-ev.deltaY * (ev.ctrlKey ? 0.01 : 0.0016)), ev.clientX - r.left, ev.clientY - r.top);
+}, { passive: false });
+
+/* ---------- Clicks & inputs anywhere ---------- */
+document.addEventListener('click', ev => {
+  const t = ev.target.closest('button, a[href], [data-view], [data-goto], [data-asset], [data-asset-go]');
+  if (t && t.matches('a[href]')) return;
+  if (!t || t.closest('#viewport') && !t.closest('.crumb, .frame-h, .zoombar')) { if (!t) $('#results') && !ev.target.closest('.searchbox') && ($('#results').hidden = true); if (!t) return; }
+  if (t.closest('#viewport') && !t.closest('.crumb, .frame-h')) return;
+  if (t.dataset.view) return setView(t.dataset.view, { keepSel: t.closest('#inspector') && t.dataset.view.startsWith('card:') });
+  if (t.dataset.play) return playSound(t.dataset.play, t);
+  if (t.dataset.act) return act(t.dataset.act, t);
+  if (t.dataset.goto) { $('#results') && ($('#results').hidden = true); return gotoCard(t.dataset.goto); }
+  if (t.dataset.assetGo) { $('#results') && ($('#results').hidden = true); return openAsset(t.dataset.assetGo); }
+  if (t.dataset.asset) return selectAsset(t.dataset.asset);
+  if (t.dataset.agroup) { sel = { kind: 'agroup', id: t.dataset.agroup }; return renderInspector(); }
+  if (t.dataset.selArrow) { const a = arrowById(t.dataset.selArrow); if (!a) return; const visible = layoutData?.edges.some(e => e.id === t.dataset.selArrow); if (!visible) { sel = { kind: 'arrow', id: t.dataset.selArrow }; view = 'card:' + a.from; renderChrome(); return refreshView(true); } return select('arrow', t.dataset.selArrow); }
+  if (t.dataset.status) { statusFilter = statusFilter === t.dataset.status ? null : t.dataset.status; renderLeft(); return applyHighlight(); }
+  if (t.dataset.kind) { hiddenKinds.has(t.dataset.kind) ? hiddenKinds.delete(t.dataset.kind) : hiddenKinds.add(t.dataset.kind); localSet('hiddenKinds', [...hiddenKinds]); renderLeft(); return refreshView(false); }
+  if (t.dataset.act) return act(t.dataset.act, t);
+});
+document.addEventListener('input', ev => { if (ev.target.id === 'search') { resultIdx = 0; renderResults(); } });
+document.addEventListener('keydown', ev => { const t = ev.target.closest?.('.atile[data-asset]'); if (t && (ev.key === 'Enter' || ev.key === ' ')) { ev.preventDefault(); selectAsset(t.dataset.asset); } });
+document.addEventListener('focusin', ev => { if (ev.target.id === 'search') renderResults(); });
+document.addEventListener('pointerdown', ev => { if (!ev.target.closest('.searchbox') && $('#results')) $('#results').hidden = true; if (!ev.target.closest('#menu, #bMore')) $('#menu').hidden = true; });
+function act(a, el) {
+  switch (a) {
+    case 'delete':
+      if (sel.kind === 'card') { const t = card(sel.id)?.title; mutate(() => GDM.ops.deleteCard(doc, sel.id)); return toast(`Deleted "${t}" · Ctrl+Z to undo`); }
+      if (sel.kind === 'arrow') { const ar = arrowById(sel.id); mutate(() => GDM.ops.disconnect(doc, ar.from, ar.to)); return toast('Arrow deleted · Ctrl+Z to undo'); }
+      if (sel.kind === 'asset') { const t = asset(sel.id)?.title; mutate(() => GDM.ops.deleteAsset(doc, sel.id)); return toast(`Removed "${t}" from the board (the file is untouched) · Ctrl+Z to undo`); }
+      return;
+    case 'reverse': { const ar = arrowById(sel.id); if (!ar) return; if (doc.arrows.some(x => x.from === ar.to && x.to === ar.from)) return toast('An arrow already runs the other way'); mutate(() => { [ar.from, ar.to] = [ar.to, ar.from]; }); sel.id = ar.from + '>' + ar.to; return renderInspector(); }
+    case 'newloop': return addLoop();
+    case 'add-asset': return addAssetUI(el.dataset.group);
+    case 'add-agroup': { let g; if (mutate(() => { g = GDM.ops.addAssetGroup(doc, { name: 'New group' }); })) { sel = { kind: 'agroup', id: g.id }; renderInspector(); requestAnimationFrame(() => { const t = $('#f-gname'); t?.focus(); t?.select(); }); } return; }
+    case 'delete-agroup': {
+      const id = el.dataset.group, n = doc.assets.filter(a => a.group === id).length;
+      if (n) { const other = doc.assetGroups.find(x => x.id !== id); if (!other) return toast('Move or delete its assets first'); if (!confirm(`Move ${n} asset(s) to "${other.name}" and delete this group?`)) return; mutate(() => GDM.ops.deleteAssetGroup(doc, id, other.id)); }
+      else mutate(() => GDM.ops.deleteAssetGroup(doc, id));
+      return;
+    }
+    case 'unlink': { const aid = el.dataset.asset, cid = el.dataset.card; mutate(() => GDM.ops.linkAssets(doc, cid, [aid], true)); return; }
+    case 'new-asset-for-card': return addAssetUI(null, { for: [el.dataset.card], title: (card(el.dataset.card)?.title || 'New') + ' art' });
+    case 'track-all': return trackUntracked(GDM.suggestAssets(doc, inv));
+    case 'track-one': { const s = GDM.suggestAssets(doc, inv).find(x => x.src === el.dataset.src); if (s) trackUntracked([s]); return; }
+    case 'asset-filter-clear': assetFilter = { q: '', kind: '', status: '', problems: false }; return renderAssetsPage();
+    case 'asset-problems': assetFilter.problems = !assetFilter.problems; return renderAssetsPage();
+    case 'addcard-here': return addCard(el.dataset.area);
+    case 'delete-area': {
+      const id = el.dataset.area, n = doc.cards.filter(c => c.area === id).length;
+      if (n) { const other = doc.areas.find(x => x.id !== id); if (!other) return toast('Move or delete its cards first'); if (!confirm(`Move ${n} card(s) to "${other.name}" and delete this area?`)) return; mutate(() => GDM.ops.deleteArea(doc, id, other.id)); }
+      else mutate(() => GDM.ops.deleteArea(doc, id));
+      if (view === 'area:' + id) setView('overview');
+      return;
+    }
+    case 'area-left': { const id = sel.kind === 'area' ? sel.id : viewArg(); const i = doc.areas.findIndex(x => x.id === id); if (i > 0) mutate(() => GDM.ops.updateArea(doc, id, { position: i - 1 })); return; }
+    case 'delete-loop': { const id = el.dataset.loop; mutate(() => GDM.ops.deleteLoop(doc, id)); if (view === 'loop:' + id) setView('overview'); return; }
+    case 'open': return openFile();
+    case 'newboard': mutate(() => { doc = GDM.emptyDoc('New game'); GDM.ops.addArea(doc, { id: 'core', name: 'Core loop' }); }); return setView('area:core');
+  }
+}
+function addLoop() {
+  let l;
+  if (!mutate(() => { l = GDM.ops.addLoop(doc, { name: 'New loop' }); }, { relayout: false })) return;
+  sel = { kind: 'loop', id: l.id }; renderInspector();
+  requestAnimationFrame(() => { const t = $('#f-lname'); t?.focus(); t?.select(); });
+  toast('Tick this loop on each arrow that belongs to it');
+}
+
+/* ---------- Toolbar ---------- */
+$('#bUndo').onclick = undo; $('#bRedo').onclick = redo;
+$('#bAddCard').onclick = () => addCard();
+$('#bAddArea').onclick = () => { let a; if (mutate(() => { a = GDM.ops.addArea(doc, { name: 'New area' }); }, { relayout: false })) { setView('area:' + a.id); sel = { kind: 'area', id: a.id }; renderInspector(); requestAnimationFrame(() => { const t = $('#f-aname'); t?.focus(); t?.select(); }); } };
+$('#bAddLoop').onclick = addLoop;
+$('#bFit').onclick = () => fit();
+$('#bZoomIn').onclick = () => { const r = vp.getBoundingClientRect(); animate(); zoomAt(tf.k * 1.25, r.width / 2, r.height / 2); };
+$('#bZoomOut').onclick = () => { const r = vp.getBoundingClientRect(); animate(); zoomAt(tf.k / 1.25, r.width / 2, r.height / 2); };
+$('#bSave').onclick = () => { if (mode === 'server') { clearTimeout(saveT); saveToServer(); toast('Saved to the .gdm file'); } else saveFile(); };
+$('#bOpen').onclick = openFile;
+$('#fileInput').onchange = async ev => { const f = ev.target.files[0]; if (!f) return; loadText(await f.text(), f.name); ev.target.value = ''; };
+$('#bMore').onclick = ev => {
+  const m = $('#menu'); if (!m.hidden) { m.hidden = true; return; }
+  const r = ev.currentTarget.getBoundingClientRect();
+  m.style.right = Math.max(12, innerWidth - r.right) + 'px'; m.style.top = (r.bottom + 6) + 'px';
+  m.innerHTML = `<button class="row" data-menu="download">Download .gdm copy</button>${mode !== 'server' ? '<button class="row" data-menu="saveas">Save as new file…</button>' : ''}<button class="row" data-menu="theme">Switch light / dark</button><button class="row" data-menu="relayout">Re-arrange this view</button>`;
+  m.hidden = false;
+};
+$('#menu').addEventListener('click', ev => {
+  const b = ev.target.closest('[data-menu]'); if (!b) return;
+  $('#menu').hidden = true;
+  const k = b.dataset.menu;
+  if (k === 'download') download();
+  if (k === 'saveas') saveFile(true);
+  if (k === 'relayout') refreshView(true);
+  if (k === 'theme') { const root = document.documentElement; const dark = root.dataset.theme ? root.dataset.theme === 'dark' : matchMedia('(prefers-color-scheme: dark)').matches; root.dataset.theme = dark ? 'light' : 'dark'; localSet('theme', root.dataset.theme); }
+});
+
+/* ---------- Files (local mode) ---------- */
+const fileName = () => GDM.slug(doc.title || 'design-board').replace(/_/g, '-') + '.gdm';
+async function saveFile(asNew = false) {
+  const text = GDM.serialize(doc);
+  if (window.showSaveFilePicker) {
+    try {
+      if (!fileHandle || asNew) fileHandle = await showSaveFilePicker({ suggestedName: fileName(), types: [{ description: 'Game Design Markup', accept: { 'text/plain': ['.gdm'] } }] });
+      const w = await fileHandle.createWritable(); await w.write(text); await w.close();
+      fileDirty = false; setSync('', 'Saved · ' + fileHandle.name); toast('Saved ' + fileHandle.name); return;
+    } catch (e) { if (e && e.name === 'AbortError') return; fileHandle = null; }
+  }
+  download();
+}
+function download() {
+  const a = document.createElement('a'); a.href = URL.createObjectURL(new Blob([GDM.serialize(doc)], { type: 'text/plain' })); a.download = fileName();
+  document.body.appendChild(a); a.click(); a.remove(); setTimeout(() => URL.revokeObjectURL(a.href), 2000);
+  toast('Downloaded ' + a.download);
+}
+async function openFile() {
+  if (window.showOpenFilePicker) {
+    try { const [h] = await showOpenFilePicker({ types: [{ description: 'Game Design Markup', accept: { 'text/plain': ['.gdm', '.txt'] } }] }); const f = await h.getFile(); if (loadText(await f.text(), f.name)) fileHandle = h; return; }
+    catch (e) { if (e && e.name === 'AbortError') return; }
+  }
+  $('#fileInput').click();
+}
+function loadText(text, name) {
+  const p = GDM.parse(text);
+  if (p.errors.length && !p.doc.cards.length) { toast(`${name} isn't a GDM board: ${p.errors[0].message}`); return false; }
+  mutate(() => { doc = p.doc; }, { relayout: false });
+  view = 'overview'; sel = { kind: null, id: null };
+  renderChrome(); refreshView(true);
+  toast(p.errors.length ? `Opened ${name} with ${p.errors.length} error(s)` : 'Opened ' + name);
+  return true;
+}
+window.addEventListener('beforeunload', ev => { if ((mode !== 'server' && fileHandle && fileDirty) || (mode === 'server' && (saving || saveT && fileDirty))) { ev.preventDefault(); ev.returnValue = ''; } });
+
+/* ---------- Keyboard ---------- */
+document.addEventListener('keydown', ev => {
+  const typing = ev.target.closest('input, textarea, select, [contenteditable]');
+  const mod = ev.ctrlKey || ev.metaKey, key = ev.key.toLowerCase();
+  if (ev.target.id === 'search') {
+    const hits = searchHits(ev.target.value);
+    if (ev.key === 'ArrowDown') { ev.preventDefault(); resultIdx = Math.min(hits.length - 1, resultIdx + 1); return renderResults(); }
+    if (ev.key === 'ArrowUp') { ev.preventDefault(); resultIdx = Math.max(0, resultIdx - 1); return renderResults(); }
+    if (ev.key === 'Enter' && hits[resultIdx]) { $('#results').hidden = true; ev.target.blur(); return hits[resultIdx]._asset ? openAsset(hits[resultIdx].id) : gotoCard(hits[resultIdx].id); }
+  }
+  if (mod && key === 's') { ev.preventDefault(); return $('#bSave').click(); }
+  if (mod && key === 'k') { ev.preventDefault(); const s = $('#search'); s.focus(); s.select(); return; }
+  if (ev.key === 'Escape') { if (typing) return ev.target.blur(); if (!$('#menu').hidden) return $('#menu').hidden = true; if (statusFilter) { statusFilter = null; renderLeft(); return applyHighlight(); } return select(null); }
+  if (typing) return;
+  if (mod && key === 'z') { ev.preventDefault(); return ev.shiftKey ? redo() : undo(); }
+  if (mod && key === 'y') { ev.preventDefault(); return redo(); }
+  if (mod) return;
+  if (ev.key === 'Delete' || ev.key === 'Backspace') { ev.preventDefault(); return act('delete'); }
+  if (key === 'n') return addCard();
+  if (key === 'f') return fit();
+  if (key === ']' || key === '[') {
+    const order = [...$$('#tabs .tab')].map(b => b.dataset.view);
+    const i = order.indexOf(view); const next = order[(i + (key === ']' ? 1 : -1) + order.length) % order.length];
+    return setView(next);
+  }
+  if (key === 'enter' && sel.kind) { ev.preventDefault(); return $('#inspector input')?.focus(); }
+});
+
+let toastT;
+function toast(msg) { let t = $('.toast'); if (!t) { t = document.createElement('div'); t.className = 'toast'; document.body.appendChild(t); } t.textContent = msg; t.hidden = false; clearTimeout(toastT); toastT = setTimeout(() => t.hidden = true, 2600); }
+
+let lastDir = null, resizeT;
+window.addEventListener('resize', () => {
+  applyTf();
+  clearTimeout(resizeT);
+  resizeT = setTimeout(() => { const d = flowDir(); if (d !== lastDir && !['mindmap', 'loop', 'roadmap', 'markup'].includes(viewKind())) refreshView(true); lastDir = d; }, 250);
+});
+lastDir = flowDir();
+if (document.fonts && document.fonts.ready) document.fonts.ready.then(() => { if (layoutData) refreshView(false); });
+applyTf();
+boot();
+</script>
+</body>
+</html>

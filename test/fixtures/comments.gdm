@@ -1,0 +1,30 @@
+/* Board-level note: written by a person, must survive saves. */
+@board "Comment test" {
+  desc: "First point"; // why this point matters
+}
+
+// Tuning numbers
+:root {
+  --speed: 3s; /* placeholder */
+}
+
+@milestone alpha "Alpha" building; // the next release
+
+area#core "Core" {
+  /* The main verb. */
+  action#jump "Jump" {
+    // Keep it short
+    desc: "Press to jump",
+          "Hold to jump higher"; // feel is everything
+    /* TODO: coyote time */
+  }
+  currency#stars @alpha; // collected in levels
+  // Area-end note
+}
+
+@arrows {
+  // Jumping earns stars
+  jump -> stars;
+}
+
+/* End of file note */

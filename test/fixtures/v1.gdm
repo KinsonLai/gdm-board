@@ -1,0 +1,15 @@
+// GDM 1 line syntax
+board "Old board"
+> Made before GDM 2
+milestone v1 "One" shipped
+area main "Main" #3a78c4
+action play "Play" shipped @v1
+> Start a run
+currency gold "Gold"
+play -gain-> gold "loot"
+loop core "Core"
+gold -> play #core
+assets art "Art"
+image logo "Logo" shipped
+src: assets/logo.png
+for: play
