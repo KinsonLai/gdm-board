@@ -1,0 +1,55 @@
+name: Bug report
+description: Something does not work as described
+labels: [bug]
+body:
+  - type: markdown
+    attributes:
+      value: Thanks for the report. The smaller the example, the faster it gets fixed.
+  - type: dropdown
+    id: where
+    attributes:
+      label: Where did it happen?
+      options:
+        - Desktop app
+        - Browser board (npx gdm-board)
+        - MCP server (gdm-board-mcp)
+        - Library (lib/gdm.js)
+    validations:
+      required: true
+  - type: textarea
+    id: what
+    attributes:
+      label: What happened
+      description: What you did, what you expected, and what happened instead.
+      placeholder: |
+        1. Open a board with ...
+        2. Drag ...
+        Expected ..., but ...
+    validations:
+      required: true
+  - type: textarea
+    id: gdm
+    attributes:
+      label: Smallest .gdm text that shows it
+      description: Optional, but very helpful for board and language bugs.
+      render: css
+  - type: input
+    id: version
+    attributes:
+      label: Version
+      description: Help > About in the desktop app, or `npx gdm-board --help`.
+      placeholder: "0.2.0"
+    validations:
+      required: true
+  - type: input
+    id: os
+    attributes:
+      label: Operating system
+      placeholder: Windows 11, macOS 15, Ubuntu 24.04 ...
+    validations:
+      required: true
+  - type: textarea
+    id: extra
+    attributes:
+      label: Screenshots or logs
+      description: Drag images in here. For the desktop app, View > Developer Tools > Console shows errors.

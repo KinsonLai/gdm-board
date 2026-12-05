@@ -7,6 +7,7 @@ const CALLS = [
   'folder:open', 'folder:close', 'recent:open',
   'fs:list', 'fs:read', 'fs:write', 'fs:create', 'fs:rename', 'fs:trash', 'fs:reveal', 'fs:exists', 'fs:findBoards', 'fs:quickList',
   'board:context', 'board:starterText',
+  'menu:model', 'menu:invoke', 'win:titleBar',
 ];
 
 contextBridge.exposeInMainWorld('gdmHost', {

@@ -1,0 +1,8 @@
+blank_issues_enabled: true
+contact_links:
+  - name: Language reference
+    url: https://github.com/KinsonLai/gdm-board/blob/main/docs/GDM.md
+    about: The full GDM specification, with the grammar and examples.
+  - name: Guide
+    url: https://github.com/KinsonLai/gdm-board/blob/main/docs/guide.md
+    about: Build your first board step by step.

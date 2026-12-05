@@ -397,9 +397,20 @@ canvas.ath { image-rendering: pixelated; }
   .mk { grid-template-columns: 1fr; } .mk-side { display: none; }
 }
 /* Desktop app: the shell has the file commands, so the board's own top bar only edits */
-.desktop #bOpen, .desktop #bSave, .desktop #sync, .desktop .brand svg { display: none !important; }
-.desktop .app { grid-template-rows: 44px 40px 1fr; }
-.desktop .brand h1 { font-size: 14px; }
+/* Desktop app: the shell has the file commands and the title, so one VS Code-style editor bar remains:
+   the views on the left, flat editing actions on the right. */
+.desktop #bOpen, .desktop #bSave, .desktop #sync, .desktop .brand, .desktop .topbar > .spacer { display: none !important; }
+.desktop .app { grid-template-rows: 35px minmax(0, 1fr); }
+.desktop .topbar { gap: 0; padding: 0 6px 0 0; }
+.desktop .topbar > #tabs { flex: 1; min-width: 0; height: 100%; padding: 0 0 0 6px; border: 0; background: none; scrollbar-width: none; }
+.desktop .topbar > #tabs::-webkit-scrollbar { display: none; }
+.desktop .tab { padding: 0 10px; font-size: 12.5px; }
+.desktop .tab-sep { margin: 10px 4px; }
+.desktop .tb-group { gap: 2px; padding: 0 4px; border-left: 1px solid var(--line); height: 18px; }
+.desktop .topbar .btn { height: 26px; padding: 0 8px; border: 0; border-radius: 4px; background: none; color: var(--muted); font-weight: 500; font-size: 12.5px; }
+.desktop .topbar .btn.icon { width: 26px; padding: 0; }
+.desktop .topbar .btn:not(:disabled):hover { background: var(--panel-2); color: var(--fg); }
+.desktop .topbar .btn:disabled { opacity: .35; }
 @media (prefers-reduced-motion: reduce) { .edge.flowing .line { animation: none; } #world.anim { transition: none; } }
 </style>
 </head>
@@ -589,6 +600,7 @@ async function boot() {
   if (DESKTOP) {
     // the shell calls gdmDesktop.open() with the file's text; the theme follows the app
     mode = 'desktop'; document.documentElement.classList.add('desktop');
+    document.querySelector('.topbar').prepend(document.getElementById('tabs'));
     try { const ui = JSON.parse(localStorage.getItem(LS_UI) || '{}'); if (ui.hiddenKinds) hiddenKinds = new Set(ui.hiddenKinds); } catch (e) {}
     return;
   }
@@ -1310,10 +1322,10 @@ function layoutLoop(id) {
   const sizes = measure(nodesH.map(n => withKey(n.html, n.id)).join(''));
   const n = order.length || 1;
   const maxW = Math.max(220, ...Object.values(sizes).map(z => z.w));
-  const R = Math.max(260, (n * (maxW + 150)) / (2 * Math.PI) / 1.15);
+  const rad = Math.max(260, (n * (maxW + 150)) / (2 * Math.PI) / 1.15);
   const nodes = nodesH.map((nd, i) => {
     const ang = -Math.PI / 2 + (i / n) * Math.PI * 2, s = sizes[nd.id];
-    const rx = R * 1.25, ry = R;
+    const rx = rad * 1.25, ry = rad;
     return { ...nd, w: s.w, h: s.h, x: Math.cos(ang) * rx - s.w / 2, y: Math.sin(ang) * ry - s.h / 2 };
   });
   const at = Object.fromEntries(nodes.map(nd => [nd.id, nd]));

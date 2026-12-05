@@ -1,0 +1,22 @@
+name: Feature request
+description: An idea for the board, the app, the language or the MCP server
+labels: [enhancement]
+body:
+  - type: textarea
+    id: problem
+    attributes:
+      label: What are you trying to do?
+      description: Describe the design task or workflow, not only the feature. "I want to see which cards have no art yet before a milestone" is more useful than "add a filter".
+    validations:
+      required: true
+  - type: textarea
+    id: idea
+    attributes:
+      label: What would help
+      description: How you imagine it working. Sketches and examples from other tools are welcome.
+  - type: textarea
+    id: gdm
+    attributes:
+      label: Markup, if this changes the language
+      description: How it would look in a .gdm file. Language changes follow the versioning policy in docs/GDM.md.
+      render: css

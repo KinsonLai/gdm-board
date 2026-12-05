@@ -24,7 +24,7 @@ protocol.registerSchemesAsPrivileged([{ scheme: 'gdm', privileges: { standard: t
 
 /* ---------- Saved state: recent folders and files, last session, settings ---------- */
 const stateFile = () => path.join(app.getPath('userData'), 'state.json');
-let state = { recent: [], session: null, settings: { autoSave: false, theme: 'system', sidebarWidth: 260 } };
+let state = { recent: [], session: null, settings: { autoSave: false, theme: 'system', sidebarWidth: 260, zoom: 1.15 } };
 function loadState() { try { const s = JSON.parse(fs.readFileSync(stateFile(), 'utf8')); state = { ...state, ...s, settings: { ...state.settings, ...(s.settings || {}) } }; } catch { /* first run */ } }
 function saveState() { try { fs.mkdirSync(path.dirname(stateFile()), { recursive: true }); writeAtomic(stateFile(), JSON.stringify(state, null, 2)); } catch { /* not fatal */ } }
 function addRecent(p, kind) {
@@ -316,7 +316,9 @@ function buildMenu() {
       { type: 'separator' },
       { label: 'Theme', submenu: ['system', 'light', 'dark'].map(t => ({ label: t[0].toUpperCase() + t.slice(1), type: 'radio', checked: state.settings.theme === t, click: () => { api['app:setSettings']({ theme: t }); send('settings'); } })) },
       { type: 'separator' },
-      { role: 'resetZoom' }, { role: 'zoomIn' }, { role: 'zoomOut' },
+      { label: 'Reset Zoom', accelerator: 'CmdOrCtrl+0', click: () => setZoom(1.15) },
+      { label: 'Zoom In', accelerator: 'CmdOrCtrl+=', click: () => setZoom(zoomNow() + 0.1) },
+      { label: 'Zoom Out', accelerator: 'CmdOrCtrl+-', click: () => setZoom(zoomNow() - 0.1) },
       { type: 'separator' },
       { role: 'togglefullscreen' },
       { label: 'Developer Tools', accelerator: mac ? 'Alt+Cmd+I' : 'Ctrl+Shift+I', click: () => win?.webContents.toggleDevTools() },
@@ -330,6 +332,53 @@ function buildMenu() {
     ] },
   ];
   Menu.setApplicationMenu(Menu.buildFromTemplate(tpl));
+  menuModel = serializeMenu(tpl);
+  win?.webContents.send('menu', 'menuChanged');
+}
+
+/* The window has no native menu bar (it draws its own title bar), so the same template is sent to the page
+   as plain data and clicks come back by id. Roles map to the page's own editing and zoom commands. */
+let menuModel = [], menuClicks = new Map();
+const ROLE = {
+  undo: ['Undo', 'CmdOrCtrl+Z', w => w.undo()], redo: ['Redo', 'CmdOrCtrl+Y', w => w.redo()],
+  cut: ['Cut', 'CmdOrCtrl+X', w => w.cut()], copy: ['Copy', 'CmdOrCtrl+C', w => w.copy()], paste: ['Paste', 'CmdOrCtrl+V', w => w.paste()],
+  selectAll: ['Select All', 'CmdOrCtrl+A', w => w.selectAll()],
+  togglefullscreen: ['Full Screen', 'F11', () => win?.setFullScreen(!win.isFullScreen())],
+  close: ['Close Window', 'CmdOrCtrl+W', () => win?.close()],
+};
+function serializeMenu(tpl) {
+  menuClicks = new Map(); let n = 0;
+  const walk = items => items.filter(it => it.role !== 'appMenu').map(it => {
+    if (it.type === 'separator') return { type: 'separator' };
+    const id = 'm' + (++n);
+    const r = it.role && ROLE[it.role];
+    const out = { id, label: (it.label || (r && r[0]) || '').replace(/&/g, ''), accelerator: it.accelerator || (r && r[1]) || '', enabled: it.enabled !== false, type: it.type || 'normal', checked: !!it.checked };
+    if (it.submenu) out.submenu = walk(it.submenu);
+    else if (r) menuClicks.set(id, () => win && r[2](win.webContents));
+    else if (it.click) menuClicks.set(id, () => it.click({ checked: it.type === 'checkbox' ? !it.checked : true }));
+    return out;
+  });
+  return walk(tpl);
+}
+ipcMain.handle('menu:model', (ev) => (win && ev.sender === win.webContents ? { items: menuModel, platform: process.platform } : null));
+ipcMain.handle('menu:invoke', (ev, id) => { if (!win || ev.sender !== win.webContents) return; const f = menuClicks.get(id); if (f) f(); });
+ipcMain.handle('win:titleBar', (ev, c) => {
+  if (!win || ev.sender !== win.webContents || process.platform === 'darwin') return;
+  overlay = { color: c.color, symbolColor: c.symbolColor }; applyOverlay();
+});
+// the caption buttons are native, so their height follows the page zoom to line up with the 35px title bar (less its 1px bottom border)
+let overlay = null;
+function applyOverlay() {
+  if (!win || process.platform === 'darwin') return;
+  try { win.setTitleBarOverlay({ ...(overlay || {}), height: Math.round(34 * win.webContents.getZoomFactor()) }); } catch {}
+}
+
+/* ---------- Zoom: the whole window scales (shell and board together) and the level is remembered ---------- */
+const zoomNow = () => (win ? win.webContents.getZoomFactor() : state.settings.zoom || 1.15);
+function setZoom(z) {
+  z = Math.round(Math.min(2, Math.max(0.7, z)) * 100) / 100;
+  state.settings.zoom = z; saveState();
+  win?.webContents.setZoomFactor(z); applyOverlay();
 }
 
 /* ---------- Window ---------- */
@@ -339,6 +388,9 @@ function createWindow() {
     width: 1440, height: 900, minWidth: 760, minHeight: 480, show: false,
     title: 'GDM Board', backgroundColor: nativeTheme.shouldUseDarkColors ? '#181818' : '#f8f8f8',
     icon: path.join(here, 'icon.png'),
+    // VS Code-style: the page draws the title bar; Windows/Linux keep their native caption buttons as an overlay
+    titleBarStyle: 'hidden',
+    ...(process.platform === 'darwin' ? { trafficLightPosition: { x: 12, y: 10 } } : { titleBarOverlay: { color: nativeTheme.shouldUseDarkColors ? '#1f1f1f' : '#f8f8f8', symbolColor: nativeTheme.shouldUseDarkColors ? '#cccccc' : '#3b3b3b', height: Math.round(34 * (state.settings.zoom || 1.15)) } }),
     webPreferences: { preload: path.join(here, 'preload.cjs'), contextIsolation: true, sandbox: true, nodeIntegration: false, spellcheck: false },
   });
   win.once('ready-to-show', () => win.show());
@@ -348,6 +400,8 @@ function createWindow() {
   win.webContents.setWindowOpenHandler(({ url }) => { if (/^https?:/.test(url)) shell.openExternal(url); return { action: 'deny' }; });
   win.webContents.on('will-navigate', (ev, url) => { if (!url.startsWith('gdm://app/')) { ev.preventDefault(); if (/^https?:/.test(url)) shell.openExternal(url); } });
   win.webContents.on('will-frame-navigate', (ev) => { if (!ev.url.startsWith('gdm://app/') && ev.url !== 'about:blank') ev.preventDefault(); });
+  // for screenshots and tests: GDM_DESKTOP_ZOOM=0.8 lays the window out as if it were larger
+  win.webContents.on('did-finish-load', () => { win.webContents.setZoomFactor(Number(process.env.GDM_DESKTOP_ZOOM) || state.settings.zoom || 1.15); applyOverlay(); });
   win.loadURL('gdm://app/shell/index.html');
 }
 

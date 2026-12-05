@@ -1,5 +1,14 @@
 # Changelog
 
+## Unreleased
+
+- Desktop app: VS Code-style title bar in place of the native window frame, with the File, Edit, View and Help menus, a "Go to file" search showing the open folder, and the system's window buttons. <kbd>Alt</kbd> focuses the menus.
+- Desktop app: the board's two toolbars are now one editor bar, with the views on the left and flat Card, Area, Loop, undo and redo buttons on the right.
+- Desktop app: larger default size (115%). View > Zoom In / Zoom Out (<kbd>Ctrl</kbd>+<kbd>=</kbd> / <kbd>Ctrl</kbd>+<kbd>-</kbd>) scales the whole window and is remembered.
+- Desktop app: the explorer's "No folder is open" message sits at the top again.
+- Board: fixed loop views, which failed to draw in 0.1.0 and 0.2.0.
+- Docs: new README with screenshots, a step-by-step [guide](docs/guide.md), contributing notes, issue templates, and the Tiny Lighthouse example in `examples/lighthouse`.
+
 ## 0.2.0
 
 - Desktop app (Electron) for Windows, macOS and Linux: `npm run desktop`, `gdm-board-desktop`, or the release builds.

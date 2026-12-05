@@ -1,0 +1,115 @@
+/* Game Design Markup 2 (CSS-style). Edit here, in the board UI, or through the gdm-board MCP server.
+   Spec: docs/GDM.md in the gdm-board package. Your own comments are kept; this header and the ─── headings are rewritten. */
+
+@board "Tiny Lighthouse" {
+  desc: "A cozy idle game: keep the light burning and guide the boats home",
+        "Example project for gdm-board";
+}
+
+/* ─── Variables (optional): tuning numbers, used in any text as var(--name) ─── */
+:root {
+  --oil-price:    20 coins;
+  --night-length: 90s;
+  --storm-chance: "1 in 10 nights";
+}
+
+/* ─── Milestones ─── */
+@milestone v0.1 "First night" shipped;
+@milestone v0.2 "Storms" building;
+@milestone v0.3 "Harbor town" planned;
+
+/* ─── Loops: each path tags the arrows along it ─── */
+
+// The loop the whole game is built around.
+@loop core "Keep the light on" #e0a326 {
+  path: fish -> coins -> buy_oil -> lamp -> boats -> fish;
+}
+
+@loop upgrade "Grow the harbor" #3f9d5f {
+  path: fish -> coins -> upgrade_lamp -> keeper_level -> new_dock -> boats -> fish;
+}
+
+@loop daily "Come back tomorrow" #3b91dc {
+  path: daily_log -> letters -> coins;
+}
+
+/* ─── Areas & cards ─── card types: screen action system currency reward progress social money note
+   A card is  type#id "Title" status @milestone;  — only what differs from its area is written. */
+
+area#harbor #d9683a shipped {
+  screen#harbor_view @v0.1 { desc: "The main screen: water, dock and the lighthouse on the hill"; }
+  action#fish "Catch fish" @v0.1 {
+    ref: src/harbor/fishing.ts, Harbor.cast;
+    desc: "Tap the water to cast",
+          "Bigger fish bite at night";
+  }
+  currency#coins @v0.1;
+  action#buy_oil "Buy lamp oil" @v0.1 { desc: "Costs " var(--oil-price) " a barrel"; }
+  action#new_dock "Build a new dock" planned @v0.3 { desc: "Room for one more boat"; }
+}
+
+area#tower "Lighthouse" #4b8a5b shipped {
+  system#lamp "The lamp" @v0.1 { desc: "Burns oil through a night of " var(--night-length); }
+  system#boats "Boats come home" @v0.1 { desc: "Each boat that docks brings fish"; }
+  // Storms are the v0.2 twist: still being tuned.
+  system#storm "Storm nights" building @v0.2 {
+    desc: "Arrive " var(--storm-chance),
+          "Waves hide the fish",
+          "The lamp burns twice as fast";
+  }
+  action#upgrade_lamp "Upgrade the lamp" building @v0.2 {
+    desc: "Brighter light, boats find the harbor sooner";
+  }
+}
+
+area#keeper #3a78c4 @v0.3 {
+  progress#keeper_level { desc: "Grows with every night the light stays on"; }
+  reward#keeper_badge idea;
+  screen#logbook { desc: "Nights kept, boats saved, storms survived"; }
+}
+
+area#village #cc4677 @v0.3 {
+  social#letters "Letters from sailors" { desc: "Thank-you notes with small gifts"; }
+  action#daily_log { desc: "Write one line a day for a bonus"; }
+  money#oil_pack idea { desc: "Optional purchase: a week of oil"; }
+  note#tone { desc: "Quiet, warm, no timers that punish"; }
+}
+
+/* ─── Arrows ─── kinds: -> -gain-> -spend-> -unlock-> -boost-> -reset->   chains: a -> b -> c;   label: a -> b "label"; */
+@arrows {
+  /* ── Harbor ── */
+  harbor_view -> fish -gain-> coins -spend-> buy_oil -> lamp;
+  coins -spend-> upgrade_lamp;
+  new_dock -boost-> boats;
+
+  /* ── Lighthouse ── */
+  lamp -> boats -> fish;
+  storm -reset-> lamp "drains oil";
+  upgrade_lamp -boost-> lamp;
+  upgrade_lamp -> keeper_level;
+
+  /* ── Keeper ── */
+  keeper_level -unlock-> new_dock;
+  keeper_level -unlock-> keeper_badge;
+  keeper_level -> logbook;
+
+  /* ── Village ── */
+  daily_log -> letters -gain-> coins;
+  oil_pack -> buy_oil;
+}
+
+/* ─── Assets ─── kinds: image sprite sound music font data video other
+   An asset is  kind#id "Title" status @milestone url("path/file.ext") { for: cards that use it; } */
+
+assets#sprites #be8b0f {
+  sprite#lamp_sprite "Lamp" url("assets/lamp.png") { for: lamp, upgrade_lamp; }
+  sprite#boat_sprite "Boat" url("assets/boat.png") { for: boats, new_dock; }
+  sprite#fish_sprite "Fish" url("assets/fish.png") { for: fish; }
+  image#coin_icon "Coin" url("assets/coin.png") { for: coins; }
+  image#storm_cloud building @v0.2 url("assets/storm.png") { for: storm; }
+}
+
+assets#audio "Sounds" #178f80 {
+  sound#splash url("assets/audio/splash.wav") { for: fish; }
+  music#night_theme idea { for: lamp; }
+}

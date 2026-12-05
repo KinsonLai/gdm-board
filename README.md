@@ -1,10 +1,57 @@
-# gdm-board
+<div align="center">
 
-**Plan your game as a graph, in plain text.** `gdm-board` gives you a desktop app and a live browser board for `.gdm` files: areas, feature cards, the arrows between them, your core loops, milestones and the assets each feature needs. Edits in the browser are saved to the file, and edits to the file (by you, by git, or by an AI agent) appear in the browser right away.
+# GDM Board
 
-The file format, **GDM** (Game Design Markup), looks like CSS: short, diff-friendly, and strict enough that a broken edit is caught before it is saved.
+**Plan your game as a graph, in plain text.**
 
-![The Lighthouse area of the starter board: cards, arrows, loops and the inspector](docs/screenshot.jpg)
+Areas, feature cards, core loops, milestones and assets, kept in one diff-friendly `.gdm` file<br>
+and edited in a desktop app, a live browser board or by an AI agent.
+
+[![Release](https://img.shields.io/github/v/release/KinsonLai/gdm-board?label=release)](https://github.com/KinsonLai/gdm-board/releases/latest)
+[![Tests](https://github.com/KinsonLai/gdm-board/actions/workflows/test.yml/badge.svg)](https://github.com/KinsonLai/gdm-board/actions/workflows/test.yml)
+[![License: MIT](https://img.shields.io/badge/license-MIT-blue.svg)](LICENSE)
+[![Node](https://img.shields.io/badge/node-%3E%3D18.17-339933)](https://nodejs.org)
+[![MCP server](https://img.shields.io/badge/MCP-server-555)](#ai-agents-mcp)
+
+[Download](https://github.com/KinsonLai/gdm-board/releases/latest) · [Guide](docs/guide.md) · [Language reference](docs/GDM.md) · [Example](examples/lighthouse) · [Changelog](CHANGELOG.md)
+
+<img src="docs/images/hero.jpg" alt="GDM Board desktop app: the explorer, editor tabs and the core loop of the Tiny Lighthouse example drawn as a cycle" width="100%">
+
+</div>
+
+## Why
+
+Game design documents drift. A wiki page says one thing, the spreadsheet another, the code a third. GDM Board keeps the design as a graph in a text file that lives in your repository next to the code:
+
+- **See the game as a system.** Every feature is a card, and arrows show what it gains, spends, unlocks or resets. Loops, the cycles a player repeats, are drawn as cycles.
+- **Review it like code.** The `.gdm` file is short and stable, so a pull request shows exactly which feature changed. Your comments survive every save.
+- **Edit it from anywhere.** The desktop app, the browser board, your text editor and AI agents all edit the same file through the same checks, and every open view updates live.
+- **Know what ships.** Statuses, milestones and a kanban roadmap show what is built, what is in progress and what is still an idea. The asset view flags missing and unused files.
+
+## Features
+
+<table>
+<tr>
+<td width="50%"><img src="docs/images/area.jpg" alt="An area laid out automatically with the card inspector open"><br><b>Areas, laid out for you.</b> One tab per part of the game. Cards from other areas show as small ↗ links, so each view stays readable.</td>
+<td width="50%"><img src="docs/images/overview.jpg" alt="Overview with one box per area and arrows counting the links between them"><br><b>Overview.</b> One box per area, with build progress and the number of links between areas.</td>
+</tr>
+<tr>
+<td><img src="docs/images/mindmap.jpg" alt="Mind map of the board, its areas and cards"><br><b>Mind map.</b> Board, areas and cards as a tree.</td>
+<td><img src="docs/images/everything.jpg" alt="Every card grouped into area frames"><br><b>Everything.</b> The whole game on one canvas, grouped by area.</td>
+</tr>
+<tr>
+<td><img src="docs/images/assets.jpg" alt="Asset gallery with pixel-art sprites, sounds and the asset inspector"><br><b>Assets.</b> Thumbnails, sound previews and sprite atlases, linked to the cards that use them, with checks for missing and untracked files.</td>
+<td><img src="docs/images/roadmap.jpg" alt="Kanban roadmap with idea, planned, in progress, shipped and cut columns"><br><b>Roadmap.</b> A kanban by status, for features or for assets.</td>
+</tr>
+<tr>
+<td><img src="docs/images/markup.jpg" alt="The markup editor with the language reference beside it"><br><b>Markup.</b> The file as text, with errors listed by line and "Did you mean …?" hints. Broken text is never saved.</td>
+<td><img src="docs/images/dark.jpg" alt="The Lighthouse area in the dark theme with a card selected"><br><b>Light and dark.</b> Follows your system theme, or pick one in View > Theme.</td>
+</tr>
+</table>
+
+## The file
+
+GDM (Game Design Markup) looks like CSS. This is a complete board:
 
 ```css
 @board "Tiny Lighthouse";
@@ -26,15 +73,15 @@ area#tower "Lighthouse" {
 @arrows { storm -reset-> lamp "drains oil"; }
 ```
 
-That is a complete board: titles default from ids, cards inherit status and milestone from their area, and the loop creates its own arrows with inferred kinds (`fish -gain-> coins -spend-> buy_oil`).
+Titles default from ids, cards inherit status and milestone from their area, and the loop creates its own arrows with inferred kinds (`fish -gain-> coins -spend-> buy_oil`). The full example is in [`examples/lighthouse`](examples/lighthouse/game-design.gdm).
 
-## Quick start
-
-There are two ways to use it: the **desktop app**, an editor with a project explorer and tabs, or the **browser board**, started from the command line in your project.
+## Get started
 
 ### Desktop app
 
-Download the installer or the portable `.exe` from [Releases](https://github.com/KinsonLai/gdm-board/releases), or run it from a clone:
+Download the installer or the portable `.exe` from the [latest release](https://github.com/KinsonLai/gdm-board/releases/latest). Then open your project folder (**File > Open Folder**) and create a board (**File > New Board**).
+
+To run it from source on Windows, macOS or Linux:
 
 ```sh
 git clone https://github.com/KinsonLai/gdm-board.git
@@ -43,55 +90,48 @@ npm install
 npm run desktop                 # or: npx gdm-board-desktop path/to/my-game
 ```
 
-![The desktop app: explorer, tabs and the Lighthouse area of the starter board](docs/desktop.jpg)
-
 It works like a code editor:
 
-- **Explorer.** Open a project folder (<kbd>Ctrl</kbd>+<kbd>Shift</kbd>+<kbd>O</kbd>) to browse its files. Right-click to create a board, file or folder, rename (<kbd>F2</kbd>), delete (to the Recycle Bin or Trash) or reveal a file in your file manager. The **Boards** view lists every `.gdm` file in the folder.
-- **Tabs.** Each `.gdm` file opens as a board. Other text files open in a plain text editor with line numbers, and images open as previews. <kbd>Ctrl</kbd>+<kbd>P</kbd> goes to any file by name.
-- **Saving.** <kbd>Ctrl</kbd>+<kbd>S</kbd> saves, Save As writes a copy, and File > Auto Save saves a second after each change. A dot on the tab marks unsaved work, and the app asks before closing it.
-- **Edits made elsewhere.** When a file changes on disk (from git, another editor or an AI agent), an open tab reloads it. If the tab has unsaved edits, you choose to reload or keep yours.
-- **Assets.** Each board uses the asset adapter set in the nearest `gdm-board.config.json` (see [Configuration](#configuration)), so thumbnails and asset checks work as they do in the browser board.
+- **Explorer.** Browse the folder, and right-click to create a board, file or folder, rename (<kbd>F2</kbd>), delete to the Recycle Bin or Trash, or reveal a file. The **Boards** view lists every `.gdm` file.
+- **Tabs.** `.gdm` files open as boards, other text files in a plain editor, images as previews. <kbd>Ctrl</kbd>+<kbd>P</kbd> goes to any file by name.
+- **Saving.** <kbd>Ctrl</kbd>+<kbd>S</kbd>, Save As, Save All, and optional Auto Save. A dot marks unsaved tabs, and the app asks before closing them.
+- **Edits from elsewhere.** A file changed on disk (by git, another editor or an agent) reloads in its tab. If you have unsaved edits, you choose.
+- **Zoom.** <kbd>Ctrl</kbd>+<kbd>=</kbd> and <kbd>Ctrl</kbd>+<kbd>-</kbd> scale the whole window, and the level is remembered.
 
-The app reopens your last folder and tabs, follows the system light or dark theme (View > Theme), and keeps its settings in your user profile.
-
-To build the installers yourself: `npm run desktop:dist` (Windows: an installer and a portable `.exe` in `dist/`).
+The app reopens your last folder and tabs. The window can only read and write inside the open folder and files you picked in a dialog.
 
 ### Browser board
 
-You need [Node.js](https://nodejs.org) 18.17 or newer. There is nothing else to install.
+With [Node.js](https://nodejs.org) 18.17 or newer, in your project folder:
 
 ```sh
-cd my-game
 npx gdm-board --open
 ```
 
-This opens the board at http://localhost:18960/. If there is no `game-design.gdm` yet, a small starter board is created for you. Pass a path to use another file:
-
-```sh
-npx gdm-board design/plan.gdm
-```
+This opens the board at http://localhost:18960/ and creates a starter `game-design.gdm` if there is none. Pass a path to use another file: `npx gdm-board design/plan.gdm`.
 
 Until the package is on npm, run it from a clone: `npx /path/to/gdm-board` or `node /path/to/gdm-board/bin/gdm-board.mjs`.
 
-## The board
+### Next steps
+
+The **[guide](docs/guide.md)** builds a small game's board step by step: areas, cards, arrows, a core loop, milestones and assets, in about ten minutes.
+
+## Using the board
 
 | Tab | What it is for |
 | --- | --- |
 | **Overview** | One box per area, with lines counting the arrows between areas |
 | **Mind map** | Board → areas → cards as a tree |
 | **Everything** | Every card, grouped into area frames |
-| **Area tabs** | One area at a time, laid out automatically. Cards from other areas show as small ↗ links. |
+| **Area tabs** | One area at a time, laid out automatically |
 | **Loop** | One loop drawn as a cycle |
-| **Assets** | Every asset with previews, plus problems such as missing, untracked or unbundled files |
+| **Assets** | Every asset with previews, and problems such as missing, untracked or unbundled files |
 | **Roadmap** | A kanban by status, for cards or for assets |
-| **Markup** | The file as text, with errors listed by line and "Did you mean …?" hints |
+| **Markup** | The file as text, with errors listed by line |
 
-To plan graphically, drag a card's ● handle onto another card to connect them, or onto empty space to create a new card. <kbd>N</kbd> adds a card, <kbd>Ctrl</kbd>+<kbd>K</kbd> finds anything, <kbd>[</kbd> and <kbd>]</kbd> switch tabs, and <kbd>Ctrl</kbd>+<kbd>Z</kbd> undoes.
+Drag a card's ● handle onto another card to connect them, or onto empty space to create a connected card. <kbd>N</kbd> adds a card, <kbd>Ctrl</kbd>+<kbd>K</kbd> finds anything, <kbd>[</kbd> and <kbd>]</kbd> switch views, and <kbd>Ctrl</kbd>+<kbd>Z</kbd> undoes.
 
-Saving is safe to share with other editors: writes are atomic, a save based on an older version of the file is refused (the board reloads the newer file instead of overwriting it), and markup with errors is never written. Your comments in the file are kept.
-
-You can also open `web/index.html` straight from disk without the server and use **Open** / **Save** on `.gdm` files; asset checks then need the server.
+Saving is safe with other editors: writes are atomic, a save based on an older version of the file is refused (the board reloads the newer file instead of overwriting it), and markup with errors is never written.
 
 ## AI agents (MCP)
 
@@ -107,7 +147,12 @@ Register it with your agent, for example in `.mcp.json`:
 }
 ```
 
+Then ask in plain words, for example: *"Add a Storm nights system to the Lighthouse area for v0.2 that resets the lamp, then list the cards that have no asset yet."*
+
 It reads the same `gdm-board.config.json` as the board, or takes a file: `gdm-board-mcp design/plan.gdm`.
+
+<details>
+<summary>All tools</summary>
 
 | Group | Tools |
 | --- | --- |
@@ -119,9 +164,11 @@ It reads the same `gdm-board.config.json` as the board, or takes a file: `gdm-bo
 | Assets | `add_asset`, `update_asset`, `delete_asset`, `link_assets`, `add_asset_group`, `update_asset_group`, `delete_asset_group`, `audit_assets`, `track_untracked` |
 | Batch and text | `apply_ops` (all or nothing), `edit_markup`, `replace_markup` |
 
+</details>
+
 ## Configuration
 
-Settings come from, in order of priority: command-line flags, environment variables, `gdm-board.config.json` in the folder you run from, then defaults.
+Settings come from, in order of priority: command-line flags, environment variables, `gdm-board.config.json` in the folder you run from, then defaults. The desktop app uses the nearest `gdm-board.config.json` above each board.
 
 ```json
 {
@@ -147,19 +194,20 @@ The server listens on `127.0.0.1` only and refuses requests addressed to other h
 
 ## Asset adapters
 
-An adapter tells the board which files exist in your project, so it can show thumbnails, play sounds, cut sprites out of atlases, and point out problems: assets on the board whose file is missing, files nobody tracks, files your build does not bundle, assets no card uses. Adapters are optional: without one, the board still works and simply skips these checks.
+An adapter tells the board which files exist in your project, so it can show thumbnails, play sounds, cut sprites out of atlases and point out problems: assets whose file is missing, files nobody tracks, files your build does not bundle, assets no card uses. Without one, the board still works and skips these checks.
 
 | Adapter | What it scans |
 | --- | --- |
 | `auto` (default) | `flutter` if there is a `pubspec.yaml`, otherwise `generic` |
-| `generic` | `assets/` for files; the first of `src`, `lib`, `scripts`, `Scripts`, `Assets/Scripts`, `Source` that exist for source files (used by the `ref:` picker). Options: `assetDirs`, `codeDirs`, `codeExtensions`. |
-| `flutter` | `assets/`, the asset and font paths listed in `pubspec.yaml` (to flag unbundled files), and `lib/**/*.dart`. Options: `assetDirs`, `codeDirs`, `pubspec`. |
+| `generic` | `assets/` for files, and the first of `src`, `lib`, `scripts`, `Scripts`, `Assets/Scripts`, `Source` for source files (used by the `ref:` picker). Options: `assetDirs`, `codeDirs`, `codeExtensions`. |
+| `flutter` | `assets/`, the asset and font paths in `pubspec.yaml` (to flag unbundled files), and `lib/**/*.dart`. Options: `assetDirs`, `codeDirs`, `pubspec`. |
 | `none` | Nothing |
 | `./my-adapter.mjs` | Your own module |
 
 Both built-in adapters read sprite atlases from any JSON file in the asset folders shaped like `{ "sheets": { "<name>": { "path": "assets/cats.png", "frames": { "<frame>": { "x": 0, "y": 0, "w": 32, "h": 32 } } } } }`.
 
-### Writing an adapter
+<details>
+<summary>Writing an adapter</summary>
 
 An adapter module exports a function that receives the project folder and your `adapterOptions`:
 
@@ -190,16 +238,17 @@ export default function godot(root, options) {
 
 Then set `"adapter": "./my-adapter.mjs"` in `gdm-board.config.json`.
 
+</details>
+
 ## The language
 
-The full specification, with a formal grammar and the versioning policy, is in [docs/GDM.md](docs/GDM.md). The short version:
+The full specification, with a formal grammar and the versioning policy, is in [docs/GDM.md](docs/GDM.md). In short:
 
 - Rules: `@board`, `:root` (variables), `@milestone`, `@loop`, `area#id`, `assets#id`, `@arrows`.
 - Cards: `screen`, `action`, `system`, `currency`, `reward`, `progress`, `social`, `money`, `note`.
 - Statuses: `idea`, `planned`, `building`, `shipped`, `cut`.
 - Arrows: `->`, `-gain->`, `-spend->`, `-unlock->`, `-boost->`, `-reset->`.
-- `desc` is a list of short points, one feature each.
-- Comments are kept when the file is saved.
+- `desc` is a list of short points, one feature each. Comments are kept when the file is saved.
 
 This package implements **GDM 2.0**. GDM 1 files still open and are saved as GDM 2.
 
@@ -218,19 +267,52 @@ const out = GDM.serialize(doc);                       // canonical text, comment
 
 The server and the MCP server are importable too: `gdm-board/server` (`startServer`), `gdm-board/mcp` (`createMcp`, `runStdio`) and `gdm-board/config` (`loadSettings`).
 
-## Development
+## FAQ
+
+<details>
+<summary><b>Do I need the desktop app, the browser board, or both?</b></summary>
+
+Either. The desktop app adds a file explorer, tabs and file commands, which suits working across several boards and files. The browser board is a single command in your project and pairs well with a code editor you already use. Both edit the same file.
+</details>
+
+<details>
+<summary><b>Which engines does it work with?</b></summary>
+
+Any. The board only reads files. The `generic` adapter suits most engines (Godot, Unity, Unreal, web), `flutter` understands `pubspec.yaml`, and a custom adapter is about 20 lines.
+</details>
+
+<details>
+<summary><b>Will it rewrite my file?</b></summary>
+
+It writes the file in a canonical layout, the same way a code formatter does, so saving twice gives the same text. Your own comments are kept. Text with errors is never saved.
+</details>
+
+<details>
+<summary><b>Is my data sent anywhere?</b></summary>
+
+No. Everything runs locally, and the server only listens on `127.0.0.1`. No web fonts, analytics or update checks are loaded.
+</details>
+
+<details>
+<summary><b>Can several people edit the same board?</b></summary>
+
+Through git, like any other text file: the format is designed to merge cleanly. At the same time on one machine, a save based on an older version is refused instead of overwriting newer changes.
+</details>
+
+<details>
+<summary><b>Windows says the app is from an unknown publisher.</b></summary>
+
+The release builds are not code-signed yet. Choose **More info > Run anyway**, or build the app yourself with `npm run desktop:dist`.
+</details>
+
+## Contributing
+
+Bug reports, ideas and pull requests are welcome. See [CONTRIBUTING.md](CONTRIBUTING.md) for how to set up, test and send changes.
 
 ```sh
 npm test                # library, server, config and MCP tests (no dependencies)
 npm run desktop         # the desktop app, from the source files
-```
-
-The desktop app is in `desktop/`: `main.mjs` (window, menus and file access), `preload.cjs` (the bridge to the page), and `shell/` (explorer, tabs, editors, status bar). The board page itself is `web/index.html` in every mode. The window can only read and write inside the open folder and files you picked in a dialog.
-
-The tests use Node's built-in test runner and have no dependencies. To also check that a real board survives a save unchanged, list it in `GDM_ROUNDTRIP_FILES` (separate several with `;`):
-
-```sh
-GDM_ROUNDTRIP_FILES=../my-game/game-design.gdm npm test
+npm run desktop:dist    # Windows installer and portable .exe in dist/
 ```
 
 ## License

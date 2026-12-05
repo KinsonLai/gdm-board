@@ -62,7 +62,9 @@ let active = null, untitledN = 0, tabSeq = 0;
 function renderAll() { renderSide(); renderTabs(); renderWelcome(); renderStatus(); updateTitle(); }
 function updateTitle() {
   const t = activeTab();
-  call('app:setTitle', [t ? (t.dirty ? '● ' : '') + t.name : null, folder ? base(folder) : null, 'GDM Board'].filter(Boolean).join(' - '));
+  const title = [t ? (t.dirty ? '● ' : '') + t.name : null, folder ? base(folder) : null, 'GDM Board'].filter(Boolean).join(' - ');
+  call('app:setTitle', title);
+  const tt = document.getElementById('tbTitle'); if (tt) tt.textContent = folder ? base(folder) : t ? t.name : 'GDM Board';
   call('app:setDirty', tabs.some(t => t.dirty));
 }
 function saveSession() { call('app:saveSession', { folder, tabs: tabs.filter(t => t.path).map(t => t.path), active: activeTab()?.path || null }); }
@@ -92,7 +94,7 @@ async function loadDir(dir) {
 }
 function renderSide() {
   $('#noFolder').hidden = !!folder;
-  $('#folderHead').hidden = !folder;
+  $('#folderHead').hidden = !folder; $('#tree').hidden = !folder;
   if (folder) { $('#folderName').textContent = base(folder); $('#folderName').title = folder; }
   renderTree();
   if (!$('#sideBoards').hidden) renderBoards();
@@ -739,3 +741,98 @@ host.onMenu(async (cmd, arg) => {
 document.addEventListener('keydown', ev => {
   if (ev.key === 'Escape') { $('#ctx').hidden = true; $('#palette').hidden = true; }
 });
+
+/* ---------- Title bar: menus from the main process, window title, caption-button colours ---------- */
+let menuItems = [], openMenu = -1;
+const accel = a => !a ? '' : a.replace(/CmdOrCtrl|CommandOrControl/g, platform === 'darwin' ? 'Cmd' : 'Ctrl').replace(/Plus/g, '+');
+async function loadMenus() {
+  const m = await call('menu:model'); if (!m) return;
+  menuItems = m.items;
+  $('#tbMenus').innerHTML = platform === 'darwin' ? '' : menuItems.map((it, i) => `<button class="tb-menu" data-menu="${i}" role="menuitem" aria-haspopup="true">${esc(it.label)}</button>`).join('');
+}
+function closeMenus() {
+  openMenu = -1; $('#tbDrop').hidden = true; $('#tbDrop').innerHTML = '';
+  document.querySelectorAll('.tb-menu.open').forEach(b => b.classList.remove('open'));
+}
+function popHTML(items) {
+  return items.map((it, i) => it.type === 'separator' ? '<hr>' :
+    `<button data-i="${i}" role="menuitem"${it.enabled ? '' : ' disabled'}><span class="ck">${it.checked ? SVG.check : ''}</span><span class="lb">${esc(it.label)}</span>${it.submenu ? `<svg class="sub" viewBox="0 0 16 16"><path d="m6 4 4 4-4 4"/></svg>` : it.accelerator ? `<kbd>${esc(accel(it.accelerator))}</kbd>` : ''}</button>`).join('');
+}
+function showPop(items, x, y, level, alignRight) {
+  const drop = $('#tbDrop');
+  drop.querySelectorAll('.tb-pop').forEach(p => { if (+p.dataset.level >= level) p.remove(); });
+  const pop = document.createElement('div');
+  pop.className = 'tb-pop'; pop.dataset.level = level; pop.setAttribute('role', 'menu');
+  pop.innerHTML = popHTML(items); drop.appendChild(pop);
+  const r = pop.getBoundingClientRect();
+  let left = alignRight != null && x + r.width > innerWidth - 4 ? alignRight - r.width : x;
+  pop.style.left = Math.max(4, Math.min(left, innerWidth - r.width - 4)) + 'px';
+  pop.style.top = Math.max(4, Math.min(y, innerHeight - r.height - 4)) + 'px';
+  pop._items = items;
+  return pop;
+}
+function openTop(i, focusFirst) {
+  const b = $(`.tb-menu[data-menu="${i}"]`); if (!b) return;
+  closeMenus(); openMenu = i; b.classList.add('open');
+  $('#tbDrop').hidden = false;
+  const r = b.getBoundingClientRect();
+  const pop = showPop(menuItems[i].submenu || [], r.left, r.bottom + 2, 0);
+  if (focusFirst) pop.querySelector('button:not(:disabled)')?.focus();
+}
+function openSub(btn, focusFirst) {
+  const pop = btn.closest('.tb-pop'), it = pop._items[+btn.dataset.i];
+  pop.querySelectorAll('button.open').forEach(x => x.classList.remove('open'));
+  if (!it || !it.submenu || !it.enabled) { $('#tbDrop').querySelectorAll('.tb-pop').forEach(p => { if (+p.dataset.level > +pop.dataset.level) p.remove(); }); return; }
+  btn.classList.add('open');
+  const r = btn.getBoundingClientRect();
+  const sub = showPop(it.submenu, r.right + 2, r.top - 5, +pop.dataset.level + 1, r.left - 2);
+  if (focusFirst) sub.querySelector('button:not(:disabled)')?.focus();
+}
+$('#tbMenus').addEventListener('click', ev => { const b = ev.target.closest('[data-menu]'); if (!b) return; +b.dataset.menu === openMenu ? closeMenus() : openTop(+b.dataset.menu); });
+$('#tbMenus').addEventListener('mouseover', ev => { const b = ev.target.closest('[data-menu]'); if (b && openMenu >= 0 && +b.dataset.menu !== openMenu) openTop(+b.dataset.menu); });
+$('#tbMenus').addEventListener('keydown', ev => {
+  const b = ev.target.closest('[data-menu]'); if (!b) return;
+  const n = menuItems.length, i = +b.dataset.menu;
+  if (ev.key === 'ArrowDown' || ev.key === 'Enter' || ev.key === ' ') { ev.preventDefault(); openTop(i, true); }
+  if (ev.key === 'ArrowRight') { ev.preventDefault(); $(`.tb-menu[data-menu="${(i + 1) % n}"]`).focus(); }
+  if (ev.key === 'ArrowLeft') { ev.preventDefault(); $(`.tb-menu[data-menu="${(i - 1 + n) % n}"]`).focus(); }
+});
+document.addEventListener('pointerdown', ev => { if (openMenu >= 0 && !ev.target.closest('.tb-pop, .tb-menu')) closeMenus(); });
+$('#tbDrop').addEventListener('mouseover', ev => { const b = ev.target.closest('.tb-pop button'); if (b && !b.disabled) { b.focus({ preventScroll: true }); openSub(b); } });
+$('#tbDrop').addEventListener('click', ev => {
+  const b = ev.target.closest('.tb-pop button'); if (!b || b.disabled) return;
+  const it = b.closest('.tb-pop')._items[+b.dataset.i];
+  if (it.submenu) return openSub(b, true);
+  closeMenus(); call('menu:invoke', it.id);
+});
+$('#tbDrop').addEventListener('keydown', ev => {
+  const b = document.activeElement?.closest?.('.tb-pop button'); if (!b) return;
+  const pop = b.closest('.tb-pop'), bs = [...pop.querySelectorAll('button:not(:disabled)')], k = bs.indexOf(b), lvl = +pop.dataset.level;
+  if (ev.key === 'ArrowDown') { ev.preventDefault(); bs[(k + 1) % bs.length].focus(); }
+  else if (ev.key === 'ArrowUp') { ev.preventDefault(); bs[(k - 1 + bs.length) % bs.length].focus(); }
+  else if (ev.key === 'ArrowRight') { ev.preventDefault(); const it = pop._items[+b.dataset.i]; if (it.submenu) openSub(b, true); else openTop((openMenu + 1) % menuItems.length, true); }
+  else if (ev.key === 'ArrowLeft') { ev.preventDefault(); if (lvl > 0) { const parent = $('#tbDrop').querySelector(`.tb-pop[data-level="${lvl - 1}"] button.open`); pop.remove(); parent?.classList.remove('open'); parent?.focus(); } else openTop((openMenu - 1 + menuItems.length) % menuItems.length, true); }
+  else if (ev.key === 'Enter' || ev.key === ' ') { ev.preventDefault(); b.click(); }
+  else if (ev.key === 'Escape') { ev.preventDefault(); const i = openMenu; closeMenus(); $(`.tb-menu[data-menu="${i}"]`)?.focus(); }
+});
+window.addEventListener('blur', closeMenus);
+window.addEventListener('resize', closeMenus);
+// Alt alone focuses the menu bar, as in VS Code on Windows and Linux
+let altDown = false;
+document.addEventListener('keydown', ev => { altDown = ev.key === 'Alt' && !ev.repeat; }, true);
+document.addEventListener('keyup', ev => {
+  if (ev.key === 'Alt' && altDown && platform !== 'darwin') { ev.preventDefault(); if (openMenu >= 0) closeMenus(); else $('.tb-menu')?.focus(); }
+  altDown = false;
+}, true);
+function syncTitleBar() {
+  const cs = getComputedStyle(document.documentElement);
+  call('win:titleBar', { color: cs.getPropertyValue('--bg-activity').trim(), symbolColor: cs.getPropertyValue('--fg').trim() });
+}
+matchMedia('(prefers-color-scheme: dark)').addEventListener('change', syncTitleBar);
+(async () => {
+  const info = await call('app:info');
+  platform = info.platform;
+  document.documentElement.classList.toggle('mac', platform === 'darwin');
+  await loadMenus(); syncTitleBar();
+})();
+host.onMenu(cmd => { if (cmd === 'menuChanged') loadMenus(); });
