@@ -1,5 +1,26 @@
 # Changelog
 
+## 0.4.0 — 2026-12-27
+
+- Docs: README repositioned around machine-checkable game design in git (design lint + validated agent edits) instead of generic AI-agent framing, with a one-line answer to "why not Markdown + Mermaid", an honest comparison against Markdown + Mermaid, Notion/Miro and Machinations (including that GDM Board does not simulate economies), and a "When not to use it" section. Install instructions stay clone-first; `npx` forms are labelled as working only once the package is published, and the playground is described as not hosted yet.
+- Playground: scripted "Replay an agent edit (simulation)" — an agent-style edit adds a currency with no sink, design lint flags the dead-end currency, a sink is added and lint clears — plus view-only share links (`#view=…`, fork to edit), Open Graph/Twitter meta tags, and a 15-second animated demo (`docs/images/demo.gif`, a labelled simulation, not a screen recording).
+- CLI/init: `init` now also wires Cursor (`.cursor/mcp.json`) alongside Claude Code (`.mcp.json`), merging both safely; `export --before old.gdm --after new.gdm` produces a "lint caught this" before/after report (Markdown or HTML).
+- MCP: opt-in compact mode (`--compact` / `GDM_MCP_COMPACT=1`) exposes 8 high-level tools instead of ~40, same handlers and validation; default unchanged.
+- CI: composite GitHub Action in `action/` runs design lint on a board in pull requests (no npm install needed); README documents it plus the loop-SVG embed snippet.
+- Docs: MCP setup documented for both Claude Code (`.mcp.json`) and Cursor (`.cursor/mcp.json`) with clone-path commands that work today, including compact mode. New "Sharing and CI" section covers share links, before/after lint exports, the Action, and SVG embeds.
+- Docs: internal launch plan added at `docs/launch.md` (channel-split messaging, repeated launch waves, proxy metrics without telemetry); not linked from the README.
+
+- Playground: `playground/index.html` runs the whole board editor client-side (zero-dependency `lib/gdm.js`, no server, nothing uploaded) with cozy-idle, roguelike-deckbuilder and metroidvania templates, live parse errors, loop/area/milestone rendering, design-lint warnings, share links that carry the board in the URL, and `.gdm` download. Ready to host on any static host (e.g. GitHub Pages).
+- Adapters: first-class `godot` (whole `res://` project, `.godot/` cache and `*.import`/`*.uid` sidecars skipped, `.gd`/`.cs` refs) and `unity` (`Assets/`, `*.meta` skipped, `Resources`/`StreamingAssets` counted as bundled, `.cs` refs) presets, auto-detected by `adapter: "auto"`.
+- CLI: `gdm-board init` sets up a project in one command (starter board, config with the detected engine, and `.mcp.json` wiring for AI agents; never overwrites, merges existing MCP config), `gdm-board export --format html|md|svg` makes shareable snapshots for PRs and devlogs, and `gdm-board lint` runs the new design lint (dead-end/unearned currencies, orphan cards, empty loops, shipped cards without a description), which also appears in the playground and the MCP `validate` tool.
+- Packaging: npm metadata completed (homepage, bugs, publishConfig, keywords, adapter/export/init subpath exports) and the tarball slimmed (README screenshots excluded; 660 kB packed). Publishing itself is still pending, so clone instructions remain the supported path.
+
+- Docs: README now leads with a 60-second clone-and-open try-out, an honest comparison table, and install/MCP instructions that match reality today (the package is not on npm yet, so the clone path is shown first instead of `npx` commands that would fail). CONTRIBUTING lists good first contributions.
+
+- MCP: every tool now carries annotations (`readOnlyHint`, `destructiveHint`, `idempotentHint`, `openWorldHint`), so clients can auto-approve reads and ask before destructive edits. Tool arguments are validated against each tool's schema (missing, mistyped or unknown arguments fail with a clear message instead of being ignored), notifications are never answered, and an unsupported protocol version negotiates down instead of being echoed.
+- MCP: `get_asset` works without an asset adapter (it reports the board metadata and says file existence was not checked), `list_assets` can filter by milestone, and `edit_markup` rejects an empty `old_text`.
+- Safety: a board file that exists but cannot be read (permissions, a directory, …) now errors instead of looking empty and being overwritten by the next save. `PUT /api/board` rejects a missing/non-string `text`, decodes multi-byte characters split across network chunks correctly, and project files under `/files/` are served sandboxed so an SVG or HTML asset cannot script the board API. Atomic writes use unique temp names and clean up after failures.
+
 ## 0.3.0
 
 - Desktop app: VS Code-style title bar in place of the native window frame, with the File, Edit, View and Help menus, a "Go to file" search showing the open folder, and the system's window buttons. <kbd>Alt</kbd> focuses the menus.

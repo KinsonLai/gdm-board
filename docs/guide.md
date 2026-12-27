@@ -2,7 +2,7 @@
 
 This walks through planning a small game, **Tiny Lighthouse**, from an empty folder to a board with areas, cards, a core loop, milestones and assets. It takes about ten minutes. The finished board is in [`examples/lighthouse`](../examples/lighthouse) if you want to compare.
 
-The steps use the desktop app. The browser board (`npx gdm-board --open`) has the same board, minus the explorer and tabs.
+The steps use the desktop app. The browser board has the same board, minus the explorer and tabs: from a clone, `node bin/gdm-board.mjs --open` (this becomes `npx gdm-board --open` once the package is published to npm). Or skip installing entirely and edit in the [playground](../playground/index.html), which runs wholly in your browser.
 
 ## 1. Open a project folder
 
@@ -110,7 +110,7 @@ assets#sprites #be8b0f {
 
 ## 11. Let an AI agent help (optional)
 
-Register the MCP server with your agent (see [AI agents](../README.md#ai-agents-mcp)) and ask in plain words:
+Register the MCP server with your agent — `.mcp.json` for Claude Code, `.cursor/mcp.json` for Cursor, both pointing at `bin/gdm-board-mcp.mjs` in your clone (see [AI agents](../README.md#ai-agents-mcp) for the exact JSON; the `npx` form only works once the package is published to npm) — and ask in plain words:
 
 > Add a "Storm nights" system to the Lighthouse area, planned for v0.2, that resets the lamp. Then list every card that has no asset yet.
 
