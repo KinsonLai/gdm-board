@@ -37,6 +37,15 @@ The library, the board server and the MCP server have no runtime dependencies. `
 | `test/` | Tests, run with Node's built-in test runner |
 | `examples/` | Example boards |
 
+## Good first contributions
+
+New here? These are self-contained and genuinely wanted — open an issue first so two people don't build the same thing:
+
+- **An asset adapter for your engine** (Godot, Unity, Phaser, …): about 20 lines, see the adapter example in the README.
+- **An example board** for a genre we don't cover yet (deckbuilder, farming sim, roguelite, …) under `examples/`.
+- **Docs fixes**: anything in the README or guide that confused you on first read is a bug worth fixing.
+- **A failing test** that pins down a parser or round-trip bug, even without the fix.
+
 ## Making a change
 
 1. Fork and create a branch.

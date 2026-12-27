@@ -32,13 +32,13 @@ area#harbor #d9683a shipped @v0.1 {
     desc: "Tap the water to cast",
           "Bigger fish bite at night";
   }
-  currency#coins;
+  currency#coins { desc: "Earned from fish, spent on lamp oil"; }
   action#buy_oil "Buy lamp oil" { desc: "Costs " var(--oil-price) " a barrel"; }
 }
 
 area#tower "Lighthouse" #4b8a5b shipped {
   system#lamp "The lamp" @v0.1 { desc: "Burns oil through a night of " var(--night-length); }
-  system#boats "Boats come home" @v0.1;
+  system#boats "Boats come home" @v0.1 { desc: "Each boat that docks brings fish"; }
   // Storms are the v0.2 twist: still being tuned.
   system#storm "Storm nights" building @v0.2 {
     desc: "Waves hide the fish",

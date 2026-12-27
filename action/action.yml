@@ -1,0 +1,29 @@
+name: GDM Board design lint
+description: Run GDM Board design lint (dead-end currencies, orphan cards, empty loops) on a .gdm board in CI.
+branding:
+  icon: git-branch
+  color: green
+inputs:
+  file:
+    description: Path to the .gdm board file
+    required: false
+    default: game-design.gdm
+  strict:
+    description: Fail the job when lint warnings are found ("true" or "false")
+    required: false
+    default: "true"
+runs:
+  using: composite
+  steps:
+    - name: Set up Node.js
+      uses: actions/setup-node@v4
+      with:
+        node-version: "20"
+    - name: Lint the game design board
+      shell: bash
+      run: |
+        if [ "${{ inputs.strict }}" = "true" ]; then
+          node "${{ github.action_path }}/../bin/gdm-board.mjs" lint "${{ inputs.file }}" --strict
+        else
+          node "${{ github.action_path }}/../bin/gdm-board.mjs" lint "${{ inputs.file }}"
+        fi

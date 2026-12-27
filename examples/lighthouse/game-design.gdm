@@ -43,7 +43,7 @@ area#harbor #d9683a shipped {
     desc: "Tap the water to cast",
           "Bigger fish bite at night";
   }
-  currency#coins @v0.1;
+  currency#coins @v0.1 { desc: "Earned from fish and letters, spent on oil and upgrades"; }
   action#buy_oil "Buy lamp oil" @v0.1 { desc: "Costs " var(--oil-price) " a barrel"; }
   action#new_dock "Build a new dock" planned @v0.3 { desc: "Room for one more boat"; }
 }

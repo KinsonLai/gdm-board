@@ -2,10 +2,12 @@
 
 # GDM Board
 
-**Plan your game as a graph, in plain text.**
+**Machine-checkable game design, in git.**
 
-Areas, feature cards, core loops, milestones and assets, kept in one diff-friendly `.gdm` file<br>
-and edited in a desktop app, a live browser board or by an AI agent.
+Your game's design as a graph in one plain-text `.gdm` file — areas, feature cards, core loops, milestones and assets —<br>
+with a **design lint** that catches dead-end currencies, orphan cards and empty loops, and **validated edits by you or an AI agent** (desktop app, live browser board, text editor, or MCP). No account, no cloud, no telemetry.
+
+Markdown can describe your core loop; it cannot check it. GDM Board can: the design is a typed graph, so a currency nobody spends is a lint warning in your PR, not a surprise in playtesting.
 
 [![Release](https://img.shields.io/github/v/release/KinsonLai/gdm-board?label=release)](https://github.com/KinsonLai/gdm-board/releases/latest)
 [![Tests](https://github.com/KinsonLai/gdm-board/actions/workflows/test.yml/badge.svg)](https://github.com/KinsonLai/gdm-board/actions/workflows/test.yml)
@@ -15,6 +17,7 @@ and edited in a desktop app, a live browser board or by an AI agent.
 
 [Download](https://github.com/KinsonLai/gdm-board/releases/latest) · [Guide](docs/guide.md) · [Language reference](docs/GDM.md) · [Example](examples/lighthouse) · [Changelog](CHANGELOG.md)
 
+<img src="docs/images/demo.gif" alt="Scripted replay (simulation): an agent-style edit adds a currency with no sink, design lint flags the dead-end currency, then a sink is added and lint clears" width="100%">
 <img src="docs/images/hero.jpg" alt="GDM Board desktop app: the explorer, editor tabs and the core loop of the Tiny Lighthouse example drawn as a cycle" width="100%">
 
 </div>
@@ -23,10 +26,55 @@ and edited in a desktop app, a live browser board or by an AI agent.
 
 Game design documents drift. A wiki page says one thing, the spreadsheet another, the code a third. GDM Board keeps the design as a graph in a text file that lives in your repository next to the code:
 
+- **Lint the design, not just the code.** A currency that is earned but never spent (or spent but never earned), a card nothing connects to, an empty loop, a shipped card with no description — design lint flags them in the playground, in CI, and to your AI agent the moment it creates one.
 - **See the game as a system.** Every feature is a card, and arrows show what it gains, spends, unlocks or resets. Loops, the cycles a player repeats, are drawn as cycles.
 - **Review it like code.** The `.gdm` file is short and stable, so a pull request shows exactly which feature changed. Your comments survive every save.
-- **Edit it from anywhere.** The desktop app, the browser board, your text editor and AI agents all edit the same file through the same checks, and every open view updates live.
-- **Know what ships.** Statuses, milestones and a kanban roadmap show what is built, what is in progress and what is still an idea. The asset view flags missing and unused files.
+- **Let an agent edit it — safely.** AI agents edit the same file over MCP through the same validation as the board: an edit that breaks the graph is rejected, not saved. The desktop app, browser board and your text editor all stay in sync, and every open view updates live.
+- **Know what ships, and what exists.** Statuses, milestones and a kanban roadmap show what is built and what is still an idea. Godot, Unity and Flutter adapters check the board against your real project files and flag missing, untracked or unused assets.
+
+## Try it in 60 seconds
+
+No install and no account — clone and open the example board in your browser (Node.js 18.17+):
+
+```sh
+git clone https://github.com/KinsonLai/gdm-board.git
+cd gdm-board
+node bin/gdm-board.mjs examples/lighthouse/game-design.gdm --open
+```
+
+Drag a card's ● handle onto another card to connect them, press <kbd>N</kbd> to add a card, and watch `examples/lighthouse/game-design.gdm` change as plain text. The [guide](docs/guide.md) builds your own board in about ten minutes.
+
+Prefer zero setup? Open [`playground/index.html`](playground/index.html) from the clone: edit `.gdm` text on the left, see loops, areas, milestones and design-lint warnings update live on the right, and start from a cozy-idle, roguelike-deckbuilder or metroidvania template. **Copy share link** puts the whole board in the URL — nothing is uploaded, and whoever opens it gets an editable copy. (The playground is not hosted yet; it runs from the clone today. **Copy view-only link** shares a read-only board with a fork-to-edit button, and the page carries Open Graph tags for link previews once hosted — see [Sharing and CI](#sharing-and-ci). Try **Replay an agent edit (simulation)** to watch design lint catch a dead-end currency.)
+
+Starting your own game? One command sets up the board, config and AI-agent wiring, detecting Godot, Unity, Flutter or a generic project:
+
+```sh
+node /path/to/gdm-board/bin/gdm-board.mjs init   # in your game folder; becomes `npx gdm-board init` once published
+```
+
+## Why not Markdown + Mermaid?
+
+**Because a Mermaid diagram is a picture of your design, while a `.gdm` file is the design itself** — typed cards, arrows and loops that a linter can check, an agent can edit through validation, and an adapter can cross-check against your Godot/Unity/Flutter project files. Markdown + Mermaid gives you none of those checks; it gives you prose and a drawing that can silently disagree with both each other and the game.
+
+| | GDM Board | Markdown + Mermaid | Notion / Miro | Machinations |
+| --- | --- | --- | --- | --- |
+| Lives in your repo as plain text, diffs in PRs | ✅ one `.gdm` file | ✅ | ❌ cloud workspace | ❌ cloud workspace |
+| Game semantics built in (loops, currencies, statuses, milestones, assets) | ✅ | ❌ generic diagrams | ❌ generic docs / whiteboard | ✅ economy model |
+| Design lint (dead-end currency, orphan cards, empty loops) | ✅ | ❌ | ❌ | ⚠️ simulation diagnostics, not a check of a design file in git |
+| Economy simulation | ❌ **not simulated** — structure is checked, numbers are not run | ❌ | ❌ | ✅ this is what it is for |
+| AI agent edits it through validation (MCP) | ✅ invalid edits are rejected | ⚠️ raw text, nothing validates the graph | ⚠️ via APIs/connectors, no graph validation | ❌ |
+| Visual graph you can drag and edit | ✅ desktop + browser board | ❌ text only | ⚠️ Miro yes, Notion mostly prose | ✅ |
+| Cross-checks against engine project files | ✅ Godot / Unity / Flutter adapters | ❌ | ❌ | ❌ |
+| Works offline, no account | ✅ | ✅ | ❌ | ❌ |
+
+Use Machinations when you need to *simulate* an economy over time — GDM Board deliberately does not do that. Use Notion or Miro for freeform prose and brainstorming. GDM Board is the map of your game — what exists, how it connects, and what ships next — kept where your code already is, in a form machines can check.
+
+### When not to use it
+
+- **You need economy simulation or balancing numbers run over time.** That is Machinations' job; lint only checks that the graph holds together (a currency has both a source and a sink), not that the amounts feel right.
+- **Your design is mostly long-form prose** — lore, narrative, detailed level walkthroughs. Keep that in Markdown or a wiki; `.gdm` cards hold short feature points, not essays. The two sit happily side by side in the same repo.
+- **You want real-time multi-cursor collaboration.** Boards are shared through git like code, not edited simultaneously in a cloud canvas.
+- **Your game has no meaningful system structure yet** — a single mechanic with nothing to connect. A text file is enough until loops, currencies or milestones appear; the board earns its keep when the graph does.
 
 ## Features
 
@@ -87,7 +135,7 @@ To run it from source on Windows, macOS or Linux:
 git clone https://github.com/KinsonLai/gdm-board.git
 cd gdm-board
 npm install
-npm run desktop                 # or: npx gdm-board-desktop path/to/my-game
+npm run desktop
 ```
 
 It works like a code editor:
@@ -102,15 +150,15 @@ The app reopens your last folder and tabs. The window can only read and write in
 
 ### Browser board
 
-With [Node.js](https://nodejs.org) 18.17 or newer, in your project folder:
+With [Node.js](https://nodejs.org) 18.17 or newer, from a clone of this repo, in your project folder:
 
 ```sh
-npx gdm-board --open
+node /path/to/gdm-board/bin/gdm-board.mjs --open
 ```
 
-This opens the board at http://localhost:18960/ and creates a starter `game-design.gdm` if there is none. Pass a path to use another file: `npx gdm-board design/plan.gdm`.
+This opens the board at http://localhost:18960/ and creates a starter `game-design.gdm` if there is none. Pass a path to use another file: `node /path/to/gdm-board/bin/gdm-board.mjs design/plan.gdm`.
 
-Until the package is on npm, run it from a clone: `npx /path/to/gdm-board` or `node /path/to/gdm-board/bin/gdm-board.mjs`.
+> The package is not on npm yet, so `npx gdm-board` does not work today. Publishing it is the next release step; until then the clone commands above are the supported path.
 
 ### Next steps
 
@@ -135,17 +183,33 @@ Saving is safe with other editors: writes are atomic, a save based on an older v
 
 ## AI agents (MCP)
 
-`gdm-board-mcp` is a [Model Context Protocol](https://modelcontextprotocol.io) server over stdio with about 40 tools: read the board, add and update cards, connect them, define loops and milestones, manage variables and assets, audit assets against the project, batch edits all-or-nothing, and edit the raw markup. Every change goes through the same validation as the board, and a running board updates live.
+`gdm-board-mcp` is a [Model Context Protocol](https://modelcontextprotocol.io) server over stdio with about 40 tools: read the board, add and update cards, connect them, define loops and milestones, manage variables and assets, audit assets against the project, batch edits all-or-nothing, and edit the raw markup. Every change goes through the same validation as the board, and a running board updates live. Tools carry MCP annotations (read-only, destructive, idempotent), so your agent client can auto-approve reads and ask before destructive edits.
 
-Register it with your agent, for example in `.mcp.json`:
+Register it with your agent. The clone-path command below works today; replace `/path/to/gdm-board` with where you cloned this repo.
+
+**Claude Code** — `.mcp.json` in your project root (`gdm-board init` writes this for you):
 
 ```json
 {
   "mcpServers": {
-    "game-design-board": { "command": "npx", "args": ["-y", "-p", "gdm-board", "gdm-board-mcp"] }
+    "game-design-board": { "command": "node", "args": ["/path/to/gdm-board/bin/gdm-board-mcp.mjs"] }
   }
 }
 ```
+
+**Cursor** — `.cursor/mcp.json` in your project root (same shape, different file):
+
+```json
+{
+  "mcpServers": {
+    "game-design-board": { "command": "node", "args": ["/path/to/gdm-board/bin/gdm-board-mcp.mjs"] }
+  }
+}
+```
+
+Once the package is published to npm, either file can use the portable form instead — `"command": "npx", "args": ["-y", "-p", "gdm-board", "gdm-board-mcp"]` — but that does not work yet, so use the clone path today.
+
+**Compact mode.** If ~40 tool schemas are too much context for your agent, add `"--compact"` to the args (or set `GDM_MCP_COMPACT=1` in the server's `env`): the server then exposes 8 high-level tools instead of the full set, with the same validation underneath.
 
 Then ask in plain words, for example: *"Add a Storm nights system to the Lighthouse area for v0.2 that resets the lamp, then list the cards that have no asset yet."*
 
@@ -166,6 +230,66 @@ It reads the same `gdm-board.config.json` as the board, or takes a file: `gdm-bo
 
 </details>
 
+## Command line: init, export, lint
+
+From a clone, run these as `node /path/to/gdm-board/bin/gdm-board.mjs <command>`; the bare `gdm-board` form arrives once the package is published to npm.
+
+```sh
+gdm-board init                    # starter board + config + .mcp.json for your AI agent (engine auto-detected)
+gdm-board export board.gdm --format html --out board.html   # shareable snapshot for a PR or devlog
+gdm-board export board.gdm --format md                      # Markdown table + loop cycles, to stdout
+gdm-board export board.gdm --format svg --out loops.svg     # every loop drawn as a cycle
+gdm-board export --before old.gdm --after board.gdm         # "lint caught this" before/after report
+gdm-board lint board.gdm          # design lint; add --strict to fail CI on warnings
+```
+
+**Design lint** catches bugs a diagram hides: a currency that is earned but never spent (or spent but never earned), orphan cards nothing connects to, empty loops, and shipped cards with no description. It also runs in the playground and in the MCP `validate` tool, so your AI agent hears about a dead-end currency the moment it creates one.
+
+## Sharing and CI
+
+**Share links (playground).** The playground's **Copy share link** encodes the whole board in the URL (`#code=…`, editable copy); **Copy view-only link** uses `#view=…` and opens read-only with a fork-to-edit button. Nothing is uploaded either way. The playground is not hosted yet, so today links work wherever you open `playground/index.html` from a clone or your own static host; the page includes Open Graph/Twitter meta tags, but preview cards only render once it is hosted at an absolute URL.
+
+**Before/after "lint caught this" exports.** `export --before/--after` compares two revisions and reports the design-lint warnings each one has — the warning, and its fix — handy in a PR description or devlog:
+
+```sh
+git show HEAD~1:game-design.gdm > /tmp/before.gdm
+node /path/to/gdm-board/bin/gdm-board.mjs export --before /tmp/before.gdm --after game-design.gdm --format md --out lint-fix.md
+```
+
+(`--format html` works too; without `--out` the report goes to stdout.)
+
+**Lint in GitHub Actions.** A composite Action in [`action/`](action/action.yml) runs design lint in CI — no npm install needed, it runs the CLI from its own checkout. Add it to *your* game repo as `.github/workflows/gdm-lint.yml`:
+
+```yaml
+name: Design lint
+on:
+  pull_request:
+    paths: ["**/*.gdm"]
+  push:
+    paths: ["**/*.gdm"]
+jobs:
+  gdm-lint:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: KinsonLai/gdm-board/action@main
+        with:
+          file: game-design.gdm   # default
+          strict: "true"          # default: fail the job on warnings
+```
+
+Set `strict: "false"` to report warnings without failing the build. (The Action lands on `main` with this release; until then, pin the branch or commit you tested instead of `@main`.)
+
+**Embed your loops in your README.** Export the SVG, commit it, and embed it like any image — regenerate it when the design changes (or in the workflow above):
+
+```sh
+node /path/to/gdm-board/bin/gdm-board.mjs export game-design.gdm --format svg --out docs/loops.svg
+```
+
+```md
+![Core loops](docs/loops.svg)
+```
+
 ## Configuration
 
 Settings come from, in order of priority: command-line flags, environment variables, `gdm-board.config.json` in the folder you run from, then defaults. The desktop app uses the nearest `gdm-board.config.json` above each board.
@@ -174,8 +298,8 @@ Settings come from, in order of priority: command-line flags, environment variab
 {
   "file": "design/game-design.gdm",
   "port": 18960,
-  "adapter": "flutter",
-  "adapterOptions": { "assetDirs": ["assets"] }
+  "adapter": "auto",
+  "adapterOptions": {}
 }
 ```
 
@@ -198,13 +322,15 @@ An adapter tells the board which files exist in your project, so it can show thu
 
 | Adapter | What it scans |
 | --- | --- |
-| `auto` (default) | `flutter` if there is a `pubspec.yaml`, otherwise `generic` |
+| `auto` (default) | `godot` if there is a `project.godot`, `unity` if there are `Assets/` + `ProjectSettings/`, `flutter` if there is a `pubspec.yaml`, otherwise `generic` |
 | `generic` | `assets/` for files, and the first of `src`, `lib`, `scripts`, `Scripts`, `Assets/Scripts`, `Source` for source files (used by the `ref:` picker). Options: `assetDirs`, `codeDirs`, `codeExtensions`. |
+| `godot` | The whole project (`res://`) for asset files, skipping the `.godot/` cache and `*.import`/`*.uid` sidecars; `.gd`/`.cs`/`.gdshader` for the `ref:` picker. Options: `assetDirs`, `codeDirs`. |
+| `unity` | `Assets/` for files, skipping `*.meta` sidecars; `Assets/Resources` and `Assets/StreamingAssets` count as bundled; `.cs` for the `ref:` picker. Options: `assetDirs`, `codeDirs`. |
 | `flutter` | `assets/`, the asset and font paths in `pubspec.yaml` (to flag unbundled files), and `lib/**/*.dart`. Options: `assetDirs`, `codeDirs`, `pubspec`. |
 | `none` | Nothing |
 | `./my-adapter.mjs` | Your own module |
 
-Both built-in adapters read sprite atlases from any JSON file in the asset folders shaped like `{ "sheets": { "<name>": { "path": "assets/cats.png", "frames": { "<frame>": { "x": 0, "y": 0, "w": 32, "h": 32 } } } } }`.
+All built-in adapters read sprite atlases from any JSON file in the asset folders shaped like `{ "sheets": { "<name>": { "path": "assets/cats.png", "frames": { "<frame>": { "x": 0, "y": 0, "w": 32, "h": 32 } } } } }`.
 
 <details>
 <summary>Writing an adapter</summary>
@@ -212,10 +338,10 @@ Both built-in adapters read sprite atlases from any JSON file in the asset folde
 An adapter module exports a function that receives the project folder and your `adapterOptions`:
 
 ```js
-// my-adapter.mjs: assets for a Godot project
+// my-adapter.mjs: assets for a custom engine
 import { scanDirs, scanCode, readAtlases, fileInside } from 'gdm-board/adapters/common';
 
-export default function godot(root, options) {
+export default function myEngine(root, options) {
   const assetDirs = options.assetDirs || ['art', 'audio'];
   return {
     name: 'godot',
@@ -278,7 +404,7 @@ Either. The desktop app adds a file explorer, tabs and file commands, which suit
 <details>
 <summary><b>Which engines does it work with?</b></summary>
 
-Any. The board only reads files. The `generic` adapter suits most engines (Godot, Unity, Unreal, web), `flutter` understands `pubspec.yaml`, and a custom adapter is about 20 lines.
+Any. The board only reads files. Built-in adapters understand Godot (`project.godot`), Unity (`Assets/` + `ProjectSettings/`) and Flutter (`pubspec.yaml`), the `generic` adapter suits everything else, and a custom adapter is about 20 lines.
 </details>
 
 <details>

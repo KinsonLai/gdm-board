@@ -40,7 +40,7 @@ test('config errors are clear', async () => {
   await assert.rejects(loadSettings({ argv: [], env: {}, cwd: dir }), /unknown setting fiel/);
   write(dir, 'gdm-board.config.json', '{ broken');
   await assert.rejects(loadSettings({ argv: [], env: {}, cwd: dir }), /gdm-board\.config\.json/);
-  await assert.rejects(loadSettings({ argv: ['--adapter', 'unity'], env: {}, cwd: tmpDir() }), /Unknown adapter "unity"/);
+  await assert.rejects(loadSettings({ argv: ['--adapter', 'unreal-ish'], env: {}, cwd: tmpDir() }), /Unknown adapter "unreal-ish"/);
   await assert.rejects(loadSettings({ argv: ['--port', 'abc'], env: {}, cwd: tmpDir() }), /Invalid port/);
 });
 

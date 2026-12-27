@@ -1,0 +1,340 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>GDM Board Playground — plan your game as a graph, in plain text</title>
+<meta name="description" content="Edit a .gdm game-design board in your browser: areas, cards, core loops and milestones in one diff-friendly text file, for you and your AI agent.">
+<!-- og:image / twitter:image are relative for now (../docs/images/hero.jpg);
+     most scrapers ignore relative image URLs, so swap in the absolute hosted
+     URL once the playground has a public home. No hosted URL is claimed yet. -->
+<meta property="og:title" content="GDM Board Playground — plan your game as a graph, in plain text">
+<meta property="og:description" content="Edit a .gdm game-design board in your browser: areas, cards, core loops and milestones in one diff-friendly text file, for you and your AI agent.">
+<meta property="og:type" content="website">
+<meta property="og:image" content="../docs/images/hero.jpg">
+<meta name="twitter:card" content="summary_large_image">
+<meta name="twitter:title" content="GDM Board Playground — plan your game as a graph, in plain text">
+<meta name="twitter:description" content="Edit a .gdm game-design board in your browser: areas, cards, core loops and milestones in one diff-friendly text file, for you and your AI agent.">
+<meta name="twitter:image" content="../docs/images/hero.jpg">
+<style>
+  :root { color-scheme: light dark; --bg:#fff; --fg:#1c1e21; --muted:#5f6368; --line:#dadce0; --panel:#f8f9fa; --chip:#f1f3f4; --accent:#1a73e8; --err:#b3261e; --warn:#b06000; }
+  @media (prefers-color-scheme: dark) { :root { --bg:#16181d; --fg:#e8eaed; --muted:#9aa0a6; --line:#33363d; --panel:#1d2026; --chip:#23262e; --accent:#8ab4f8; --err:#f2b8b5; --warn:#fdd663; } }
+  * { box-sizing: border-box; }
+  body { margin:0; font-family:system-ui,-apple-system,"Segoe UI",sans-serif; background:var(--bg); color:var(--fg); }
+  header { display:flex; flex-wrap:wrap; gap:.6rem; align-items:center; padding:.8rem 1rem; border-bottom:1px solid var(--line); }
+  header h1 { font-size:1.15rem; margin:0; }
+  header .tag { color:var(--muted); font-size:.9rem; }
+  header .spacer { flex:1; }
+  select, button { font:inherit; padding:.35rem .7rem; border:1px solid var(--line); border-radius:.5rem; background:var(--panel); color:var(--fg); cursor:pointer; }
+  button:hover, select:hover { border-color:var(--accent); }
+  main { display:grid; grid-template-columns:minmax(20rem,1fr) minmax(20rem,1.2fr); min-height:calc(100vh - 3.6rem); }
+  @media (max-width: 52rem) { main { grid-template-columns:1fr; } textarea { min-height:45vh; } }
+  textarea { width:100%; height:100%; min-height:calc(100vh - 3.6rem); border:0; border-right:1px solid var(--line); padding:1rem;
+    font-family:ui-monospace,SFMono-Regular,Menlo,Consolas,monospace; font-size:.92rem; line-height:1.55; background:var(--bg); color:var(--fg); resize:none; outline:none; }
+  #out { padding:1rem 1.2rem; overflow:auto; }
+  #out h2 { margin:.2rem 0 .3rem; } #out h3 { margin:1.2rem 0 .4rem; }
+  .muted { color:var(--muted); } .dot { display:inline-block; width:.7em; height:.7em; border-radius:50%; margin-right:.45em; }
+  .chip { background:var(--chip); border-radius:999px; padding:.15rem .6rem; white-space:nowrap; }
+  .arr { margin:0 .35rem; color:var(--muted); }
+  table { border-collapse:collapse; width:100%; margin:.4rem 0 1rem; }
+  th, td { border:1px solid var(--line); padding:.4rem .6rem; text-align:left; vertical-align:top; }
+  .desc { color:var(--muted); font-size:.9em; margin-top:.15rem; }
+  .err { color:var(--err); } .warn { color:var(--warn); }
+  .ok { color:#137333; } @media (prefers-color-scheme: dark) { .ok { color:#81c995; } }
+  footer { padding:.7rem 1rem; border-top:1px solid var(--line); color:var(--muted); font-size:.88rem; }
+  [hidden] { display:none !important; }
+  button:disabled, select:disabled { opacity:.5; cursor:not-allowed; }
+  textarea[readonly] { background:var(--panel); }
+  .banner { display:flex; flex-wrap:wrap; gap:.6rem; align-items:center; padding:.6rem 1rem;
+    border-bottom:1px solid var(--line); background:var(--panel); font-size:.92rem; }
+  .banner .spacer { flex:1; }
+  #replayCaption { flex:1 1 22rem; }
+  #starCta { font-weight:600; white-space:nowrap; }
+  a { color:var(--accent); }
+</style>
+</head>
+<body>
+<header>
+  <h1>GDM Board Playground</h1>
+  <span class="tag">Plan your game as a graph, in plain text — for you and your AI agent.</span>
+  <span class="spacer"></span>
+  <button id="replay" type="button">▶ Replay an agent edit (simulation)</button>
+  <label class="muted" for="template">Template</label>
+  <select id="template"></select>
+  <button id="share" type="button">Copy share link</button>
+  <button id="shareView" type="button">Copy view-only link</button>
+  <button id="download" type="button">Download .gdm</button>
+</header>
+<div id="viewBanner" class="banner" hidden>
+  <span><strong>View-only shared board</strong> — you can read it, but not edit it here.</span>
+  <span class="spacer"></span>
+  <button id="fork" type="button">Fork to edit</button>
+</div>
+<div id="replayBar" class="banner" hidden>
+  <strong>Agent edit replay (simulation)</strong>
+  <span id="replayCaption" aria-live="polite"></span>
+  <button id="replayPlay" type="button">⏸ Pause</button>
+  <button id="replayNext" type="button">Next step →</button>
+  <button id="replayReset" type="button">↺ Reset</button>
+  <button id="replayExit" type="button">Exit &amp; restore my board</button>
+  <a id="starCta" href="https://github.com/KinsonLai/gdm-board" target="_blank" rel="noopener" hidden>★ Star GDM Board on GitHub</a>
+</div>
+<main>
+  <textarea id="src" spellcheck="false" aria-label="GDM board text"></textarea>
+  <div id="out" aria-live="polite"></div>
+</main>
+<footer>
+  Everything runs in your browser; nothing is uploaded. The same file opens in the
+  <a href="https://github.com/KinsonLai/gdm-board">GDM Board</a> desktop app, browser board and MCP server for AI agents.
+</footer>
+<script src="../lib/gdm.js"></script>
+<script src="playground-lib.js"></script>
+<script>
+(function () {
+  'use strict';
+  var src = document.getElementById('src');
+  var out = document.getElementById('out');
+  var select = document.getElementById('template');
+  var templates = window.GDMPlayground.TEMPLATES;
+
+  Object.keys(templates).forEach(function (key) {
+    var opt = document.createElement('option');
+    opt.value = key; opt.textContent = templates[key].name;
+    select.appendChild(opt);
+  });
+
+  function el(tag, text, cls) {
+    var n = document.createElement(tag);
+    if (text != null) n.textContent = text;
+    if (cls) n.className = cls;
+    return n;
+  }
+  function dot(color) { var d = el('span', null, 'dot'); d.style.background = /^#[0-9a-fA-F]{3}([0-9a-fA-F]{3})?$/.test(color || '') ? color : '#888'; return d; }
+
+  function render() {
+    var parsed = window.GDM.parse(src.value);
+    var doc = parsed.doc;
+    out.textContent = '';
+
+    if (parsed.errors.length) {
+      out.appendChild(el('h2', 'Fix these first', 'err'));
+      var ul = el('ul');
+      parsed.errors.forEach(function (e) { ul.appendChild(el('li', 'Line ' + e.line + ': ' + e.message, 'err')); });
+      out.appendChild(ul);
+    } else {
+      var s = window.GDM.summary(doc);
+      out.appendChild(el('h2', doc.title || 'Untitled board'));
+      if (doc.desc) out.appendChild(el('p', doc.desc, 'muted'));
+      out.appendChild(el('p', '✓ Valid — ' + s.counts.cards + ' cards · ' + s.counts.arrows + ' arrows · ' +
+        s.counts.areas + ' areas · ' + s.counts.loops + ' loops', 'ok'));
+
+      if (doc.loops.length) {
+        out.appendChild(el('h3', 'Loops'));
+        doc.loops.forEach(function (loop) {
+          var p = el('p');
+          p.appendChild(dot(loop.color));
+          p.appendChild(el('strong', loop.name + '  '));
+          var cycle = window.GDM.loopCycle(doc, loop.id);
+          cycle.forEach(function (id, i) {
+            if (i) p.appendChild(el('span', '→', 'arr'));
+            var card = doc.cards.find(function (c) { return c.id === id; });
+            p.appendChild(el('span', card ? card.title : id, 'chip'));
+          });
+          if (cycle.length) p.appendChild(el('span', '→ ↺', 'arr'));
+          out.appendChild(p);
+        });
+      }
+
+      if (doc.milestones && doc.milestones.length) {
+        out.appendChild(el('h3', 'Milestones'));
+        var mul = el('ul');
+        s.milestones.forEach(function (m) {
+          mul.appendChild(el('li', m.name + ' (' + m.id + ') — ' + (window.GDM.STATUSES[m.status] || m.status) + ', ' + m.cards + ' cards'));
+        });
+        out.appendChild(mul);
+      }
+
+      doc.areas.forEach(function (area) {
+        var h = el('h3'); h.appendChild(dot(area.color)); h.appendChild(document.createTextNode(area.name));
+        out.appendChild(h);
+        var cards = doc.cards.filter(function (c) { return c.area === area.id; });
+        if (!cards.length) { out.appendChild(el('p', 'No cards yet.', 'muted')); return; }
+        var table = el('table');
+        var head = el('tr');
+        ['Card', 'Type', 'Status', 'Milestone'].forEach(function (t) { head.appendChild(el('th', t)); });
+        table.appendChild(head);
+        cards.forEach(function (c) {
+          var tr = el('tr');
+          var td = el('td', c.title);
+          if (c.desc) td.appendChild(el('div', c.desc, 'desc'));
+          tr.appendChild(td);
+          tr.appendChild(el('td', window.GDM.TYPES[c.type] || c.type));
+          tr.appendChild(el('td', window.GDM.STATUSES[c.status] || c.status));
+          tr.appendChild(el('td', c.tag || ''));
+          table.appendChild(tr);
+        });
+        out.appendChild(table);
+      });
+
+      var orphanCards = doc.cards.filter(function (c) { return !doc.areas.some(function (a) { return a.id === c.area; }); });
+      if (orphanCards.length) {
+        out.appendChild(el('h3', 'Unsorted'));
+        var oul = el('ul');
+        orphanCards.forEach(function (c) { oul.appendChild(el('li', c.title)); });
+        out.appendChild(oul);
+      }
+      var lint = window.GDM.lint(doc);
+      out.appendChild(el('h3', 'Design lint'));
+      if (lint.length) {
+        var lul = el('ul');
+        lint.forEach(function (w) { lul.appendChild(el('li', '⚠ ' + w.message, 'warn')); });
+        out.appendChild(lul);
+      } else {
+        out.appendChild(el('p', '✓ Design lint clean — no design warnings.', 'ok'));
+      }
+    }
+    parsed.warnings.forEach(function (w) {
+      out.appendChild(el('p', 'Warning, line ' + w.line + ': ' + w.message, 'warn'));
+    });
+  }
+
+  var shareBtn = document.getElementById('share');
+  var shareViewBtn = document.getElementById('shareView');
+  var replayBtn = document.getElementById('replay');
+  var viewBanner = document.getElementById('viewBanner');
+  var replayBar = document.getElementById('replayBar');
+  var replayCaption = document.getElementById('replayCaption');
+  var replayPlayBtn = document.getElementById('replayPlay');
+  var starCta = document.getElementById('starCta');
+  var viewOnly = false;
+  var reducedMotion = !!(window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches);
+
+  function setHash(hash) {
+    try { history.replaceState(null, '', hash || location.pathname + location.search); } catch (e) { /* file:// */ }
+  }
+
+  function applyViewOnly(on) {
+    viewOnly = on;
+    src.readOnly = on;
+    viewBanner.hidden = !on;
+    select.disabled = on;
+    shareBtn.disabled = on;
+    replayBtn.disabled = on || replay.active;
+    // Copying another view-only link and downloading stay available: neither edits.
+  }
+  document.getElementById('fork').addEventListener('click', function () {
+    applyViewOnly(false);
+    setHash(window.GDMPlayground.shareHash(src.value, 'edit'));
+    src.focus();
+  });
+
+  /* Scripted replay (simulation, not a live agent). Steps are pure data in
+     playground-lib.js; this only plays them back. Editing the textarea
+     cancels the replay and keeps whatever the user typed. */
+  var replay = { active: false, index: 0, playing: false, timer: null, previousText: '', previousHash: '' };
+  var replaySteps = window.GDMPlayground.REPLAY_STEPS;
+
+  function replayStopTimer() { clearTimeout(replay.timer); replay.timer = null; }
+  function replayShow(i) {
+    replay.index = Math.max(0, Math.min(i, replaySteps.length - 1));
+    var step = replaySteps[replay.index];
+    src.value = step.text;
+    render();
+    replayCaption.textContent = 'Step ' + (replay.index + 1) + '/' + replaySteps.length + ' — ' + step.caption +
+      (reducedMotion && replay.index === 0 ? ' (Reduced motion: use “Next step”.)' : '');
+    starCta.hidden = replay.index !== replaySteps.length - 1;
+    replayPlayBtn.textContent = replay.playing ? '⏸ Pause' : '▶ Play';
+  }
+  function replaySchedule() {
+    replayStopTimer();
+    if (!replay.playing || reducedMotion) return;
+    if (replay.index >= replaySteps.length - 1) { replay.playing = false; replayShow(replay.index); return; }
+    replay.timer = setTimeout(function () { replayShow(replay.index + 1); replaySchedule(); },
+      replaySteps[replay.index].holdMs || 3200);
+  }
+  function replayPlay() {
+    if (reducedMotion) return; // manual stepping only
+    if (replay.index >= replaySteps.length - 1) replayShow(0);
+    replay.playing = true;
+    replayShow(replay.index);
+    replaySchedule();
+  }
+  function replayPause() { replay.playing = false; replayStopTimer(); replayPlayBtn.textContent = '▶ Play'; }
+  function replayEnd(restore) {
+    replayStopTimer();
+    replay.active = false; replay.playing = false;
+    replayBar.hidden = true;
+    starCta.hidden = true;
+    replayBtn.disabled = viewOnly;
+    if (restore) { src.value = replay.previousText; setHash(replay.previousHash); render(); }
+  }
+  replayBtn.addEventListener('click', function () {
+    if (viewOnly || replay.active) return;
+    replay.previousText = src.value;
+    replay.previousHash = location.hash;
+    replay.active = true;
+    replayBtn.disabled = true;
+    replayBar.hidden = false;
+    replay.playing = !reducedMotion;
+    replayShow(0);
+    replayPlayBtn.disabled = reducedMotion;
+    replaySchedule();
+  });
+  replayPlayBtn.addEventListener('click', function () { replay.playing ? replayPause() : replayPlay(); });
+  document.getElementById('replayNext').addEventListener('click', function () {
+    replayPause();
+    replayShow(replay.index + 1);
+  });
+  document.getElementById('replayReset').addEventListener('click', function () {
+    replayPause();
+    replayShow(0);
+    if (!reducedMotion) replayPlay();
+  });
+  document.getElementById('replayExit').addEventListener('click', function () { replayEnd(true); });
+
+  var timer = null;
+  src.addEventListener('input', function () {
+    if (viewOnly) return;
+    if (replay.active) replayEnd(false); // typing cancels the replay, keeps the edit
+    render();
+    clearTimeout(timer);
+    timer = setTimeout(function () {
+      if (!viewOnly && !replay.active) setHash(window.GDMPlayground.shareHash(src.value, 'edit'));
+    }, 400);
+  });
+
+  select.addEventListener('change', function () {
+    if (replay.active) replayEnd(false);
+    src.value = templates[select.value].text;
+    src.dispatchEvent(new Event('input'));
+  });
+
+  function copyLink(mode, btn, label) {
+    var url = location.href.split('#')[0] + window.GDMPlayground.shareHash(src.value, mode);
+    var done = function () { btn.textContent = 'Link copied ✓'; setTimeout(function () { btn.textContent = label; }, 2000); };
+    if (navigator.clipboard && navigator.clipboard.writeText) navigator.clipboard.writeText(url).then(done, function () { prompt('Copy your share link:', url); });
+    else prompt('Copy your share link:', url);
+  }
+  shareBtn.addEventListener('click', function () { copyLink('edit', shareBtn, 'Copy share link'); });
+  shareViewBtn.addEventListener('click', function () { copyLink('view', shareViewBtn, 'Copy view-only link'); });
+
+  document.getElementById('download').addEventListener('click', function () {
+    var a = document.createElement('a');
+    a.href = URL.createObjectURL(new Blob([src.value], { type: 'text/plain' }));
+    a.download = 'game-design.gdm';
+    a.click();
+    setTimeout(function () { URL.revokeObjectURL(a.href); }, 1000);
+  });
+
+  var shared = null, badLink = false;
+  try { shared = window.GDMPlayground.parseShareHash(location.hash); } catch (e) { badLink = true; }
+  if (!shared && /#(code|view)=/.test(location.hash)) badLink = true;
+  src.value = shared ? shared.text : templates.lighthouse.text;
+  if (shared) { var opt = el('option', 'Shared board (from link)'); opt.value = ''; select.insertBefore(opt, select.firstChild); select.value = ''; }
+  if (shared && shared.mode === 'view') applyViewOnly(true);
+  render();
+  if (badLink) out.insertBefore(el('p', 'That share link was damaged, so the template board is shown instead.', 'err'), out.firstChild);
+})();
+</script>
+</body>
+</html>

@@ -1,6 +1,6 @@
 {
   "name": "gdm-board",
-  "version": "0.3.0",
+  "version": "0.4.0",
   "description": "A live game design board backed by GDM, a CSS-style plain-text markup for game loops, features and assets. Includes a desktop app, a browser board and an MCP server for AI agents.",
   "keywords": [
     "game-design",
@@ -9,7 +9,11 @@
     "markup",
     "mcp",
     "loops",
-    "roadmap"
+    "roadmap",
+    "godot",
+    "unity",
+    "ai-agent",
+    "playground"
   ],
   "license": "MIT",
   "author": "KinsonLai",
@@ -26,7 +30,11 @@
     "./adapters/generic": "./lib/adapters/generic.mjs",
     "./adapters/flutter": "./lib/adapters/flutter.mjs",
     "./adapters/common": "./lib/adapters/common.mjs",
-    "./package.json": "./package.json"
+    "./package.json": "./package.json",
+    "./adapters/godot": "./lib/adapters/godot.mjs",
+    "./adapters/unity": "./lib/adapters/unity.mjs",
+    "./export": "./lib/export.mjs",
+    "./init": "./lib/init.mjs"
   },
   "bin": {
     "gdm-board": "bin/gdm-board.mjs",
@@ -37,9 +45,12 @@
     "bin/",
     "lib/",
     "web/",
+    "playground/",
+    "action/",
     "desktop/",
     "examples/",
     "docs/",
+    "!docs/images/",
     "LICENSE",
     "THIRD-PARTY-NOTICES.md",
     "README.md",
@@ -120,5 +131,12 @@
       "icon": "desktop/icon.png",
       "category": "Development"
     }
+  },
+  "homepage": "https://github.com/KinsonLai/gdm-board#readme",
+  "bugs": {
+    "url": "https://github.com/KinsonLai/gdm-board/issues"
+  },
+  "publishConfig": {
+    "access": "public"
   }
 }
